@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skeypr: an open source calendar that plans around your goals</title>
+<meta name="description" content="Skeypr is an open source project: a free calendar and goal planner for iPhone, under the Apache License 2.0. Every AI feature can run on your own keys.">
+<link rel="canonical" href="https://skeypr.com/">
+<meta property="og:title" content="Skeypr: an open source calendar that plans around your goals">
+<meta property="og:description" content="Free on iPhone. Open source. Bring your own AI keys.">
+<meta property="og:image" content="https://skeypr.com/og.png">
+<link rel="icon" href="/icon-dark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #101010;
+    --ink: #FAFAFA;
+    --dim: rgba(250,250,250,0.62);
+    --line: rgba(255,255,255,0.12);
+    --green: #00FF00;
+    --deep: #004000;
+    --card: #161616;
+  }
+  @font-face { font-family: 'Space Grotesk'; src: url('/assets/fonts/SpaceGrotesk-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  body { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 17px; line-height: 1.55; font-feature-settings: "ss05"; }
+  a { color: inherit; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 22px 0; }
+  .mark { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 24px; letter-spacing: -0.02em; text-decoration: none; }
+  nav .links { display: flex; gap: 22px; font-size: 15px; }
+  nav .links a { text-decoration: none; color: var(--dim); }
+  nav .links a:hover { color: var(--ink); }
+  .hero { padding: 72px 0 64px; border-bottom: 1px solid var(--line); }
+  .kicker { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--green); }
+  h1 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(44px, 7vw, 88px); line-height: 0.98; letter-spacing: -0.035em; margin: 18px 0 22px; max-width: 14ch; }
+  .lede { font-size: 20px; color: var(--dim); max-width: 34em; margin: 0 0 34px; }
+  .ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { display: inline-block; background: var(--deep); color: #fff; border-radius: 16px; padding: 15px 28px; font-weight: 700; font-size: 15px; text-decoration: none; transition: background 140ms ease; }
+  .btn:hover { background: #005900; }
+  .ghost { display: inline-block; border: 1px solid rgba(255,255,255,0.35); color: rgba(255,255,255,0.88); border-radius: 16px; padding: 14px 26px; font-size: 15px; text-decoration: none; transition: border-color 140ms ease; }
+  .ghost:hover { border-color: rgba(255,255,255,0.75); }
+  section { padding: 72px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(30px, 4.2vw, 48px); letter-spacing: -0.03em; line-height: 1.04; margin: 12px 0 18px; max-width: 18ch; }
+  .sub { color: var(--dim); max-width: 36em; margin: 0 0 36px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card h3 { font-size: 18px; margin: 0 0 8px; }
+  .card p { margin: 0; color: var(--dim); font-size: 15.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 16px 12px 16px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-family: 'Space Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); font-weight: 400; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  td { color: var(--dim); }
+  td:first-child { color: var(--ink); }
+  .note { margin-top: 22px; color: var(--dim); font-size: 15.5px; max-width: 40em; }
+  code, pre { font-family: 'Space Mono', monospace; }
+  pre { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; white-space: pre-wrap; overflow-wrap: normal; word-break: normal; font-size: 14px; color: var(--ink); margin: 0 0 22px; }
+  .green { color: var(--green); }
+  h1, h2 { text-wrap: balance; }
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 14px; display: flex; flex-wrap: wrap; gap: 18px 28px; justify-content: space-between; }
+  footer .links { display: flex; flex-wrap: wrap; gap: 18px; }
+  footer a { text-decoration: none; }
+  footer a:hover { color: var(--ink); }
+  @media (max-width: 400px) {
+    thead { display: none; }
+    tr, td { display: block; }
+    td { padding: 0 0 16px; }
+    td:first-child { padding: 16px 0 4px; border-bottom: 0; }
+  }
+  @media (max-width: 640px) {
+    nav .links .hide-sm { display: none; }
+    .hero { padding: 44px 0 48px; }
+    section { padding: 52px 0; }
+    td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="mark" href="/">Skeypr</a>
+    <div class="links">
+      <a class="hide-sm" href="#keys">Your keys</a>
+      <a class="hide-sm" href="#open">Open source</a>
+      <a href="https://github.com/nikonadias/skeypr">GitHub</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="kicker">An open source project. Free on iPhone.</div>
+    <h1>Your week, planned around your goals.</h1>
+    <p class="lede">Say what is on your mind and Skeypr turns it into events, reminders, tasks and contacts. Its assistant gives your goals real hours in the week. The app and its server are open source, and every AI feature can run on your own keys.</p>
+    <div class="ctas">
+      <a class="btn" href="https://apps.apple.com/us/app/skeypr-app/id6756876182">Download on the App Store</a>
+      <a class="ghost" href="https://github.com/nikonadias/skeypr">Read the code</a>
+    </div>
+  </header>
+
+  <section>
+    <div class="kicker">What it does</div>
+    <h2>A calendar you talk to.</h2>
+    <p class="sub">Most calendars are a list you read. Skeypr is a picture of your time that you change in plain words.</p>
+    <div class="grid">
+      <div class="card"><h3>Add things the way you text</h3><p>Lunch with Sarah Friday at noon. Remind me to call the bank. You approve each one before it is saved.</p></div>
+      <div class="card"><h3>Goals get real hours</h3><p>Tell it what you are working toward. It breaks the goal into small steps and, once you say yes, puts them in open time in your week. Ask it to plan the next week and it moves what slipped.</p></div>
+      <div class="card"><h3>See where your time goes</h3><p>Your week is a dial and your day is a shape, so a full week and a slipping habit show at a glance.</p></div>
+      <div class="card"><h3>Invites, cleaned up</h3><p>An imported invite shows the address to tap for directions, the link and the agenda. The full text stays one tap away.</p></div>
+    </div>
+  </section>
+
+  <section id="keys">
+    <div class="kicker">Bring your own keys</div>
+    <h2>Your keys, your&nbsp;account, no&nbsp;daily&nbsp;limit.</h2>
+    <p class="sub">Skeypr AI works out of the box. If you would rather use your own keys, paste them in Settings, Privacy, and the app calls each service straight from your iPhone.</p>
+    <table>
+      <thead><tr><th>Key</th><th>What it runs</th></tr></thead>
+      <tbody>
+        <tr><td>Anthropic</td><td>Capture, event notes, translation, contact scan and the assistant</td></tr>
+        <tr><td>Google Gemini</td><td>Skeypr Voice, the live spoken conversation</td></tr>
+        <tr><td>ElevenLabs</td><td>The second voice engine, with an agent you set up in your own account</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Your keys stay in the iPhone keychain, on that device only, and are never sent to Skeypr. Your own account is billed, with no daily limit.</p>
+  </section>
+
+  <section id="open">
+    <div class="kicker">Open source</div>
+    <h2>Skeypr is an open&nbsp;source project.</h2>
+    <p class="sub">The iPhone app and the server behind it are in one public repository under the Apache License 2.0. Read every line, build the app yourself, run your own server, or send a fix.</p>
+<pre><span class="green">$</span> git clone https://<wbr>github.com/<wbr>nikonadias/<wbr>skeypr
+<span class="green">$</span> cd skeypr/app &amp;&amp; npm install &amp;&amp; npx expo run:ios</pre>
+    <div class="ctas">
+      <a class="btn" href="https://github.com/nikonadias/skeypr">Skeypr on GitHub</a>
+    </div>
+  </section>
+
+  <section>
+    <div class="kicker">Free</div>
+    <h2>Free, with no ads.</h2>
+    <p class="sub">The calendar is free on iPhone, with no advertising.</p>
+    <div class="ctas"><a class="btn" href="https://apps.apple.com/us/app/skeypr-app/id6756876182">Download on the App Store</a></div>
+  </section>
+
+  <footer>
+    <span>Skeypr is an open source project under the Apache License 2.0. The name and icon are trademarks of Eli Sosa.</span>
+    <div class="links">
+      <a href="/privacy">Privacy</a>
+      <a href="/support">Support</a>
+      <a href="/whitepaper">Whitepaper</a>
+      <a href="https://github.com/nikonadias/skeypr">GitHub</a>
+    </div>
+  </footer>
+</div>
+</body>
+</html>

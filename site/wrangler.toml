@@ -1,0 +1,17 @@
+# skeypr.com as a Cloudflare Worker that serves static assets (no code at the edge).
+# Deploy from the Mac, where wrangler is signed in as eli@skeypr.com, the account that
+# holds the skeypr.com zone and the mcp.skeypr.com relay:
+#   rsync the built dist and this file over, then `npx wrangler deploy` in that folder.
+# The custom domains replace the Framer A records on first deploy.
+name = "skeypr-site"
+compatibility_date = "2026-10-01"
+# Top level on purpose: anything written after [assets] would be read as part of it.
+routes = [
+  { pattern = "skeypr.com", custom_domain = true },
+  { pattern = "www.skeypr.com", custom_domain = true },
+]
+
+[assets]
+directory = "./dist"
+html_handling = "drop-trailing-slash"
+not_found_handling = "404-page"
