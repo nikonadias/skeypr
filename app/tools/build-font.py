@@ -34,6 +34,19 @@ def contour_bounds(ops):
     pts = [p for _, a in ops for p in a if p]
     return min(x for x, _ in pts), min(y for _, y in pts), max(x for x, _ in pts), max(y for _, y in pts)
 
+def rename(font, weight):
+    """A modified font must not carry the Reserved Font Name (SIL OFL 1.1)."""
+    style = 'Bold' if weight.startswith('700') else 'Regular'
+    names = {1: 'SkeyprSerif', 2: style, 3: 'SkeyprSerif-' + style, 4: 'SkeyprSerif ' + style,
+             6: 'SkeyprSerif-' + style, 16: 'SkeyprSerif', 17: style}
+    table = font['name']
+    for rec in list(table.names):
+        if rec.nameID in names:
+            table.setName(names[rec.nameID], rec.nameID, rec.platformID, rec.platEncID, rec.langID)
+    for nid in (7, 8, 9, 11, 12):
+        table.removeNames(nameID=nid)
+
+
 def build(weight):
     font = TTFont(SRC % (weight, weight))
     gs = font.getGlyphSet()
@@ -109,6 +122,7 @@ def build(weight):
         add(ch, draw, hmtx[base][0], base)
         added += 1
     font['maxp'].numGlyphs = len(font.getGlyphOrder())
+    rename(font, weight)
     # Scaled and flipped outlines carry no hints; leave the rest as shipped.
     font.save(OUT % weight)
     print(weight, 'added', added, os.path.getsize(OUT % weight))

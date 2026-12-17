@@ -192,9 +192,9 @@ export const Lines = {
  * bold cut one size up, at full ink.
  */
 export const LabelType = {
-  dayFont: { dark: 'NanumMyeongjo_400Regular', light: 'NanumMyeongjo_700Bold' },
+  dayFont: { dark: 'SkeyprSerif_400Regular', light: 'SkeyprSerif_700Bold' },
   daySize: { dark: 13, light: 14 },
-  hourFont: { dark: 'NanumMyeongjo_400Regular', light: 'NanumMyeongjo_700Bold' },
+  hourFont: { dark: 'SkeyprSerif_400Regular', light: 'SkeyprSerif_700Bold' },
   hourSize: { dark: 9, light: 10 },
 } as const;
 
@@ -217,8 +217,8 @@ export function inkOn(hex: string): string {
  */
 export const Fonts = {
   display: 'LexendZetta_400Regular',
-  serif: 'NanumMyeongjo_400Regular',
-  serifBold: 'NanumMyeongjo_700Bold',
+  serif: 'SkeyprSerif_400Regular',
+  serifBold: 'SkeyprSerif_700Bold',
 } as const;
 
 /** Type scale (px) pulled from the Figma frames, scaled up for legibility. */

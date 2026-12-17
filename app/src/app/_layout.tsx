@@ -50,8 +50,8 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     LexendZetta_400Regular,
     // Nanum Myeongjo plus the accented Latin letters it never had (docs/fonts.md).
-    NanumMyeongjo_400Regular: require('../../assets/fonts/SkeyprSerif-400Regular.ttf'),
-    NanumMyeongjo_700Bold: require('../../assets/fonts/SkeyprSerif-700Bold.ttf'),
+    SkeyprSerif_400Regular: require('../../assets/fonts/SkeyprSerif-400Regular.ttf'),
+    SkeyprSerif_700Bold: require('../../assets/fonts/SkeyprSerif-700Bold.ttf'),
   });
 
   useEffect(() => {

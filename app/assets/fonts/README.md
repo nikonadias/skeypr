@@ -1,0 +1,1 @@
+SkeyprSerif-400Regular.ttf and SkeyprSerif-700Bold.ttf are modified versions of Nanum Myeongjo (Copyright 2010 NHN Corporation), built by tools/build-font.py and renamed as the SIL Open Font License 1.1 requires. They are licensed under that license, see OFL.txt, not under the Apache License that covers the rest of this repository.

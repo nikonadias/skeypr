@@ -25,7 +25,7 @@ say() { echo "$1" | tee -a "$OUT"; }
 fail() { say "RELEASE_FAILED $1"; exit 1; }
 
 # Once a week to Apple (Eli 2026-11-05: "limit the pushes we do to apple to once a
-# week"). Shared with C:\FleetMind\scripts\ios-release.sh: ~/.appstoreconnect/uploads/<bundle>
+# week"). ~/.appstoreconnect/uploads/<bundle>
 # holds the last upload epoch; a one shot <bundle>.override, made only on Eli's word,
 # lets one more through and is consumed.
 STAMPS="$HOME/.appstoreconnect/uploads"; mkdir -p "$STAMPS"
