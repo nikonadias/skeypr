@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Skeypr — film haptics</title>
+<style>
+  :root {
+    --bg: #0a0a0a; --panel: #141414; --line: rgba(255,255,255,0.16);
+    --text: #fff; --dim: rgba(255,255,255,0.62); --accent: #3DDC97;
+    --soft:#3D6B60; --light:#3DDC97; --medium:#FFC24B; --heavy:#FF8A3D;
+    --rigid:#FF3B30; --success:#6FE3B0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 13px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    height: 100vh; display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 9px 16px; border-bottom: 1px solid var(--line);
+  }
+  header h1 { font-size: 13px; font-weight: 600; margin: 0; letter-spacing: .02em; }
+  .grow { flex: 1; }
+  /* The film takes the room; the tools are a fixed, narrow column beside it.
+     Sizing the film column with `auto` made the browser resolve the video's
+     width from its height and its height from the row — circular, and it
+     collapsed the film to a strip. */
+  .stage { display: grid; grid-template-columns: 1fr 360px; min-height: 0; }
+  .film { display: grid; place-items: center; background: #000; padding: 12px;
+          border-right: 1px solid var(--line); min-width: 0; min-height: 0; }
+  /* Both dimensions capped, aspect does the rest — never overflows either way. */
+  video {
+    max-width: 100%; max-height: 100%; width: auto; height: auto;
+    border-radius: 6px; display: block; background: #000;
+  }
+  .side { padding: 14px 16px; overflow: auto; min-width: 0; }
+  .side h2 { font-size: 11px; text-transform: uppercase; letter-spacing: .09em;
+             color: var(--dim); margin: 0 0 8px; font-weight: 600; }
+  .sel { font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+  .sel b { font-weight: 600; }
+  .muted { color: var(--dim); }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 14px; }
+  button {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 7px; padding: 7px 9px; font: inherit; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .32; cursor: default; }
+  button.on { border-color: var(--accent); background: rgba(61,220,151,.14); }
+  .w-swatch { display: inline-block; width: 9px; height: 9px; border-radius: 2px;
+              margin-right: 6px; vertical-align: -1px; }
+  footer { border-top: 1px solid var(--line); padding: 10px 16px 14px; }
+  .scrubrow { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  /* The scrub slider: full film, drag it anywhere, back and forth. */
+  input[type=range] {
+    flex: 1; -webkit-appearance: none; appearance: none; height: 22px; background: none;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 5px; border-radius: 3px; background: #2a2a2a;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
+    background: var(--accent); margin-top: -5px; cursor: grab;
+  }
+  input[type=range]:active::-webkit-slider-thumb { cursor: grabbing; }
+  .clock { font-variant-numeric: tabular-nums; color: var(--dim); min-width: 116px; }
+  /* Taller than the score alone needs: the film's audio is drawn behind the
+     taps, and a waveform squeezed into a strip tells you nothing. */
+  #tl { display: block; width: 100%; height: 176px; cursor: crosshair; }
+  .hint { color: var(--dim); font-size: 12px; margin-top: 6px; }
+  kbd { background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
+        padding: 1px 5px; font: inherit; font-size: 11px; }
+  #status { color: var(--accent); font-size: 12px; }
+  #shape {
+    display: block; width: 100%; height: 172px; margin-bottom: 6px;
+    border: 1px solid var(--line); border-radius: 8px; background: #060606;
+    cursor: crosshair;
+  }
+  #shape.off { opacity: .3; cursor: default; }
+  .shapebar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Film haptics</h1>
+  <span class="muted" id="count"></span>
+  <span class="muted" id="audio">reading the audio…</span>
+  <span class="grow"></span>
+  <span id="status"></span>
+  <button id="save" disabled>Save to app</button>
+  <button id="revert" disabled>Revert</button>
+</header>
+
+<div class="stage">
+  <div class="film"><video id="v" src="/video#t=0.1" preload="auto" playsinline></video></div>
+  <div class="side">
+    <h2>Selected tap</h2>
+    <div class="sel" id="sel"><span class="muted">Nothing selected — click a bar below.</span></div>
+
+    <!-- The shape of this one tap. Not every tap is a single impact: draw a
+         curve and it becomes a burst with its own rise and fall. -->
+    <canvas id="shape"
+            title="Drag a point · click empty space to add one · right-click a point to remove it"></canvas>
+    <div class="shapebar">
+      <span class="muted" id="shapeinfo">Plain tap</span>
+      <span class="grow"></span>
+      <button id="feel" disabled>Hear</button>
+    </div>
+    <div class="grid">
+      <button id="draw" disabled>Draw a shape</button>
+      <button id="curve" disabled>Linear</button>
+      <button id="softer" disabled>Softer</button>
+      <button id="harder" disabled>Harder</button>
+      <button id="left" disabled>◀ 20 ms</button>
+      <button id="right" disabled>20 ms ▶</button>
+      <button id="snap" disabled>Snap to hit</button>
+      <button id="copy" disabled>Copy effect</button>
+      <button id="paste" disabled>Paste effect</button>
+      <button id="add">Add at playhead</button>
+      <button id="del" disabled>Delete</button>
+    </div>
+    <p class="hint">
+      Softer and Harder scale a drawn effect as a whole, so its shape survives
+      being made heavier. Right-click a point to remove it.
+    </p>
+
+    <!-- When the whole score sits behind (or ahead of) the film rather than a
+         few taps being off, moving 125 taps by hand is the wrong tool. -->
+    <h2>Whole score</h2>
+    <div class="grid">
+      <button id="allleft">All ◀ 20 ms</button>
+      <button id="allright">All 20 ms ▶</button>
+    </div>
+
+    <h2>Zoom</h2>
+    <div class="grid" id="zooms"></div>
+
+    <h2>Preview</h2>
+    <div class="grid">
+      <button id="clicks" class="on">Clicks: on</button>
+      <button id="mute">Film audio: on</button>
+      <button id="wave" class="on">Waveform: on</button>
+      <button id="hits" class="on">Hit marks: on</button>
+    </div>
+    <p class="hint">
+      A browser cannot drive the Taptic&nbsp;Engine, so each tap previews as a click —
+      pitched and levelled by weight. Rhythm you can judge here; weight still has to be
+      checked on the phone.
+    </p>
+
+    <h2>Keys</h2>
+    <p class="hint">
+      <kbd>space</kbd> play/pause · <kbd>←</kbd><kbd>→</kbd> step 1&nbsp;frame ·
+      <kbd>⇧</kbd>+ step 1&nbsp;s · <kbd>,</kbd><kbd>.</kbd> nudge tap 20&nbsp;ms ·
+      <kbd>↑</kbd><kbd>↓</kbd> weight · <kbd>⌫</kbd> delete · <kbd>a</kbd> add · <kbd>s</kbd> shape · <kbd>c</kbd> curve ·
+      <kbd>n</kbd> snap to hit · <kbd>p</kbd> hear tap · <kbd>⌘S</kbd> save
+    </p>
+  </div>
+</div>
+
+<footer>
+  <div class="scrubrow">
+    <button id="play">Play</button>
+    <span class="clock" id="clock">0.00 / 0.0 s</span>
+    <input type="range" id="scrub" min="0" max="1000" value="0" step="1" />
+  </div>
+  <canvas id="tl"></canvas>
+  <div class="hint">
+    Drag the slider to move through the film. Click a bar to select it, drag it to retime it,
+    click empty timeline to jump there. Behind the score is the film's own audio; the blue
+    ticks along the baseline are where the mix hits.
+  </div>
+</footer>
+
+<script>
+const WEIGHTS = ['soft','light','medium','heavy','rigid','success'];
+const COLOR = { soft:'#3D6B60', light:'#3DDC97', medium:'#FFC24B',
+                heavy:'#FF8A3D', rigid:'#FF3B30', success:'#6FE3B0' };
+const HEIGHT = { soft:.2, light:.38, medium:.58, heavy:.78, rigid:1, success:1 };
+// Click voices mirror scripts/preview-intro-haptics.mjs so the desktop preview
+// and the review render sound like the same score.
+const VOICE = { soft:[850,.10], light:[1100,.18], medium:[1450,.30],
+                heavy:[1850,.44], rigid:[2400,.60], success:[1600,.50] };
+
+const v = document.getElementById('v');
+const tl = document.getElementById('tl');
+const ctx = tl.getContext('2d');
+const scrub = document.getElementById('scrub');
+
+let events = [], original = [], duration = 70, sel = null, dirty = false;
+/**
+ * One drawn effect, held for dropping onto another tap. Drawing a burst is the
+ * slow part; wanting the same burst in four places is the common case. Copy
+ * takes a detached snapshot, so editing the original afterwards does not
+ * quietly rewrite everywhere it was pasted.
+ */
+let effect = null;
+let half = 2;                 // seconds visible either side of the playhead
+let clicksOn = true, dragIdx = null;
+
+// --- the wave engine, mirrored -----------------------------------------
+// A copy of src/services/hapticWave.ts so the preview here renders a shape to
+// exactly the impacts the app will play. If that file's thresholds or density
+// rule change, change these with it — they are the contract between what you
+// draw and what the phone does.
+const SHAPE_SAMPLE = { maxGap: 0.125, minGap: 0.018, floor: 0.03 };
+const FUSION_HZ = 30;
+const WEIGHT_I = { soft:.15, light:.30, medium:.50, heavy:.72, rigid:.92, success:.92 };
+
+function intensityAt(shape, t) {
+  const p = shape.points;
+  if (!p.length) return 0;
+  if (t <= p[0].t) return p[0].i;
+  if (t >= p[p.length-1].t) return p[p.length-1].i;
+  let k = 0;
+  while (k < p.length - 2 && p[k+1].t <= t) k++;
+  const a = p[k], b = p[k+1];
+  if (shape.curve === 'step') return a.i;
+  const span = b.t - a.t, u = span <= 0 ? 0 : (t - a.t) / span;
+  const w = shape.curve === 'smooth' ? (1 - Math.cos(Math.PI * u)) / 2 : u;
+  return a.i + (b.i - a.i) * w;
+}
+function styleFor(i) {
+  return i < .2 ? 'soft' : i < .4 ? 'light' : i < .62 ? 'medium' : i < .84 ? 'heavy' : 'rigid';
+}
+function shapeDuration(shape) {
+  const p = shape.points;
+  return p.length ? p[p.length-1].t : 0;
+}
+/** Impacts a shape renders to. Heavier AND denser as the curve rises. */
+function sampleShape(shape) {
+  const o = SHAPE_SAMPLE, end = shapeDuration(shape), out = [];
+  if (end <= 0) {
+    const i = shape.points[0]?.i ?? 0;
+    if (i >= o.floor) out.push({ t: 0, i, w: styleFor(i) });
+    return out;
+  }
+  let t = 0;
+  while (t <= end + 1e-9 && out.length < 512) {
+    const i = intensityAt(shape, t);
+    if (i >= o.floor) {
+      out.push({ t: +t.toFixed(4), i, w: styleFor(i) });
+      // Rate-interpolated, not gap-interpolated — see the note in
+      // src/services/hapticWave.ts. Gap-linear leaves a crescendo below the
+      // fusion threshold until its final few percent.
+      const k = Math.min(1, Math.max(0, i));
+      const slow = 1 / o.maxGap, fast = 1 / o.minGap;
+      t += 1 / (slow + (fast - slow) * k);
+    } else t += o.maxGap;
+  }
+  return out;
+}
+/** Every impact an event produces, plain or shaped. */
+function stepsOf(e) {
+  return e.shape ? sampleShape(e.shape) : [{ t: 0, i: WEIGHT_I[e.w], w: e.w }];
+}
+
+// --- audio ------------------------------------------------------------
+let ac = null;
+const audio = () => (ac = ac || new (window.AudioContext || window.webkitAudioContext)());
+
+function click(w) {
+  if (!clicksOn) return;
+  const c = audio();
+  const [hz, amp] = VOICE[w] || VOICE.medium;
+  const o = c.createOscillator(), g = c.createGain();
+  o.frequency.value = hz;
+  g.gain.setValueAtTime(amp, c.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.05);
+  o.connect(g).connect(c.destination);
+  o.start(); o.stop(c.currentTime + 0.06);
+}
+
+// --- the film's own audio, drawn behind the score ----------------------
+/**
+ * Decoded here rather than shipped as data. The browser already has the file —
+ * it is playing it — and a decode gives a peak per millisecond, which still
+ * reads as a waveform at the tightest zoom. A pre-baked 20ms envelope becomes
+ * forty blocks across the screen at ±0.4s, which is no use for the one thing
+ * this view is for: seeing whether a tap sits ON the hit or beside it.
+ */
+const PEAK_HZ = 1000;   // waveform buckets per second
+const HOP = 0.02;       // onset frame — the same 20ms the generator measures on
+let peaks = null, peakMax = 1, hits = [], waveOn = true, hitsOn = true;
+
+/** Loudest sample in each 1ms bucket, across every channel. */
+function buildPeaks(buf) {
+  const n = Math.ceil(buf.duration * PEAK_HZ);
+  const out = new Float32Array(n);
+  const chans = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  const per = buf.sampleRate / PEAK_HZ;
+  for (let i = 0; i < n; i++) {
+    const from = Math.floor(i * per), to = Math.min(chans[0].length, Math.floor((i + 1) * per));
+    let m = 0;
+    for (const ch of chans) {
+      for (let k = from; k < to; k++) { const a = ch[k] < 0 ? -ch[k] : ch[k]; if (a > m) m = a; }
+    }
+    out[i] = m;
+  }
+  return out;
+}
+
+/** RMS per 20ms frame — the loudness curve the onset detector runs on. */
+function rmsEnvelope(buf) {
+  const ch = buf.getChannelData(0);
+  const per = Math.round(buf.sampleRate * HOP);
+  const n = Math.floor(ch.length / per);
+  const env = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let sum = 0;
+    for (let k = i * per; k < (i + 1) * per; k++) sum += ch[k] * ch[k];
+    env[i] = Math.sqrt(sum / per);
+  }
+  return env;
+}
+
+/**
+ * Where the mix hits: half-wave rectified difference, adaptive local
+ * threshold, then peak-picking with a minimum gap.
+ *
+ * Deliberately the same rule and the same constants as findPeaks() in
+ * scripts/gen-intro-haptics.mjs. The marks have to be the ones the generator
+ * scored against — snapping a tap to a mark the generator never saw would move
+ * it somewhere nothing chose.
+ */
+function findHits(env) {
+  const flux = env.map((v, i) => Math.max(0, v - (env[i - 3] ?? 0)));
+  const WIN = 25;           // ±0.5s of local context
+  const MIN_GAP = 0.12;
+  const out = [];
+  let last = -Infinity;
+  for (let i = 0; i < flux.length; i++) {
+    const lo = Math.max(0, i - WIN), hi = Math.min(flux.length, i + WIN);
+    let sum = 0, localMax = 0;
+    for (let k = lo; k < hi; k++) { sum += flux[k]; if (flux[k] > localMax) localMax = flux[k]; }
+    const thr = 1.7 * (sum / (hi - lo));
+    const t = i * HOP;
+    if (flux[i] > thr && flux[i] >= localMax && flux[i] > 1e-4 && t - last >= MIN_GAP) {
+      out.push(+t.toFixed(3));
+      last = t;
+    }
+  }
+  return out;
+}
+
+const audioStatus = document.getElementById('audio');
+fetch('/video')
+  .then(r => r.arrayBuffer())
+  .then(b => audio().decodeAudioData(b))
+  .then(buf => {
+    peaks = buildPeaks(buf);
+    peakMax = peaks.reduce((m, v) => (v > m ? v : m), 0) || 1;
+    hits = findHits(Array.from(rmsEnvelope(buf)));
+    audioStatus.textContent = hits.length + ' hits';
+    // refresh rather than draw: Snap to hit is disabled until there are hits.
+    refresh();
+  })
+  .catch(err => {
+    // The score is still fully editable without it; say so rather than
+    // leaving "reading the audio…" up forever.
+    audioStatus.textContent = 'no waveform (' + err.message + ')';
+  });
+
+/** Loudest bucket in the window one pixel column covers. */
+function peakBetween(t, dt) {
+  if (!peaks) return 0;
+  const from = Math.max(0, Math.floor(t * PEAK_HZ));
+  const to = Math.min(peaks.length, Math.max(from + 1, Math.ceil((t + dt) * PEAK_HZ)));
+  let m = 0;
+  for (let i = from; i < to; i++) if (peaks[i] > m) m = peaks[i];
+  return m;
+}
+
+/** The nearest hit, or null if the nearest one is too far to be "the" hit. */
+function nearestHit(t) {
+  let best = null, bd = 0.5;
+  for (const h of hits) { const d = Math.abs(h - t); if (d < bd) { bd = d; best = h; } }
+  return best;
+}
+
+// --- load -------------------------------------------------------------
+fetch('/track').then(r => r.json()).then(d => {
+  events = d.events; duration = d.duration;
+  original = JSON.parse(JSON.stringify(events));
+  document.getElementById('count').textContent = events.length + ' taps';
+  draw();
+});
+
+// --- transport --------------------------------------------------------
+const play = () => v.paused ? v.play() : v.pause();
+document.getElementById('play').onclick = play;
+v.onplay = () => document.getElementById('play').textContent = 'Pause';
+v.onpause = () => document.getElementById('play').textContent = 'Play';
+
+// Fire clicks for whatever the playhead crossed since the last frame — the
+// same rule the app uses, including dropping anything long past due so a
+// scrub does not machine-gun the backlog.
+let lastT = 0;
+function frame() {
+  const t = v.currentTime;
+  if (t > lastT && t - lastT < 0.4) {
+    for (const e of events) {
+      if (e.t > lastT && e.t <= t) {
+        // A shaped tap is a burst: schedule its impacts off the tap's own time.
+        for (const st of stepsOf(e)) {
+          if (st.t <= 0) click(st.w);
+          else setTimeout(() => click(st.w), st.t * 1000);
+        }
+      }
+    }
+  }
+  lastT = t;
+  if (!scrubbing) scrub.value = Math.round((t / duration) * 1000);
+  document.getElementById('clock').textContent =
+    t.toFixed(2) + ' / ' + duration.toFixed(1) + ' s';
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// The scrub slider — drag anywhere in the film, back or forward.
+let scrubbing = false;
+scrub.oninput = () => { scrubbing = true; v.currentTime = (scrub.value / 1000) * duration; };
+scrub.onchange = () => { scrubbing = false; };
+
+document.getElementById('mute').onclick = (e) => {
+  v.muted = !v.muted;
+  e.target.textContent = 'Film audio: ' + (v.muted ? 'off' : 'on');
+  e.target.classList.toggle('on', !v.muted);
+};
+document.getElementById('clicks').onclick = (e) => {
+  clicksOn = !clicksOn;
+  e.target.textContent = 'Clicks: ' + (clicksOn ? 'on' : 'off');
+  e.target.classList.toggle('on', clicksOn);
+};
+document.getElementById('wave').onclick = (e) => {
+  waveOn = !waveOn;
+  e.target.textContent = 'Waveform: ' + (waveOn ? 'on' : 'off');
+  e.target.classList.toggle('on', waveOn);
+  draw();
+};
+document.getElementById('hits').onclick = (e) => {
+  hitsOn = !hitsOn;
+  e.target.textContent = 'Hit marks: ' + (hitsOn ? 'on' : 'off');
+  e.target.classList.toggle('on', hitsOn);
+  draw();
+};
+
+// --- zoom -------------------------------------------------------------
+const ZOOMS = [0.4, 1, 2, 5, 12, 35];
+const zoomBox = document.getElementById('zooms');
+ZOOMS.forEach(z => {
+  const b = document.createElement('button');
+  b.textContent = '±' + z + ' s';
+  b.onclick = () => { half = z; [...zoomBox.children].forEach(c => c.classList.remove('on'));
+                      b.classList.add('on'); draw(); };
+  if (z === half) b.classList.add('on');
+  zoomBox.appendChild(b);
+});
+
+// --- timeline ---------------------------------------------------------
+function layout() {
+  const r = tl.getBoundingClientRect();
+  if (tl.width !== r.width * devicePixelRatio) {
+    tl.width = r.width * devicePixelRatio;
+    tl.height = r.height * devicePixelRatio;
+  }
+  return { w: r.width, h: r.height };
+}
+const xOf = (t, w) => ((t - (v.currentTime - half)) / (half * 2)) * w;
+const tOf = (x, w) => (v.currentTime - half) + (x / w) * (half * 2);
+
+function draw() {
+  const { w, h } = layout();
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  const base = h - 18;
+
+  // The film's audio goes down first — everything else reads against it.
+  if (waveOn && peaks) drawWave(w, base);
+  if (hitsOn && hits.length) drawHits(w, base);
+
+  ctx.strokeStyle = 'rgba(255,255,255,.16)';
+  ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(w, base); ctx.stroke();
+
+  // Second ticks, so you can see where you are without reading the clock.
+  ctx.fillStyle = 'rgba(255,255,255,.34)';
+  ctx.font = '10px system-ui';
+  const step = half > 8 ? 5 : half > 2 ? 1 : 0.25;
+  for (let s = Math.floor((v.currentTime - half) / step) * step; s < v.currentTime + half; s += step) {
+    if (s < 0) continue;
+    const x = xOf(s, w);
+    ctx.fillRect(x, base, 1, 5);
+    if (half <= 12) ctx.fillText(s.toFixed(half > 2 ? 0 : 2) + 's', x + 3, base + 14);
+  }
+
+  events.forEach((e, i) => {
+    const x = xOf(e.t, w);
+    if (x < -60 || x > w + 60) return;
+    ctx.lineWidth = i === sel ? 4 : 2;
+    ctx.globalAlpha = i === sel ? 1 : 0.85;
+
+    if (e.shape) {
+      // Draw every impact the shape renders to, so a burst reads as a burst
+      // on the timeline rather than hiding behind a single bar.
+      for (const st of sampleShape(e.shape)) {
+        const sx = xOf(e.t + st.t, w);
+        ctx.strokeStyle = COLOR[st.w];
+        ctx.beginPath();
+        ctx.moveTo(sx, base);
+        ctx.lineTo(sx, base - (8 + st.i * (base - 14)));
+        ctx.stroke();
+      }
+      // A tick under the group marks where the tap itself sits.
+      ctx.strokeStyle = i === sel ? '#fff' : 'rgba(255,255,255,.45)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, base); ctx.lineTo(x, base + 5); ctx.stroke();
+      return;
+    }
+
+    ctx.strokeStyle = COLOR[e.w];
+    ctx.beginPath();
+    ctx.moveTo(x, base);
+    ctx.lineTo(x, base - (8 + HEIGHT[e.w] * (base - 14)));
+    ctx.stroke();
+  });
+  ctx.globalAlpha = 1;
+
+  // Playhead, dead centre.
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, base + 6); ctx.stroke();
+}
+
+/**
+ * The waveform, mirrored around a line through the middle of the score area.
+ *
+ * Amplitudes are raised to 0.6 rather than drawn linearly: this film opens at
+ * about -45 dBFS and ends under full music, and on a linear scale the first
+ * sixteen seconds are a flat line — exactly the passage where a tap landing
+ * two frames early is most obvious to the hand and least visible on screen.
+ */
+function drawWave(w, base) {
+  const from = v.currentTime - half, span = half * 2, per = span / w;
+  const mid = base * 0.54, amp = base * 0.44;
+  // Dim on purpose: under full music the wave is a solid slab, and the score
+  // has to stay the thing you read.
+  ctx.fillStyle = 'rgba(126,178,255,.18)';
+  for (let x = 0; x < w; x++) {
+    const a = peakBetween(from + x * per, per);
+    if (a <= 0) continue;
+    const y = Math.pow(a / peakMax, 0.6) * amp;
+    ctx.fillRect(x, mid - y, 1, y * 2);
+  }
+}
+
+/**
+ * Where the mix hits, as a full-height rule. A tick at the baseline would be
+ * hidden under the bar you are trying to line up with it; a rule runs past the
+ * bar, so "on the hit" and "next to the hit" are the same glance.
+ */
+function drawHits(w, base) {
+  const from = v.currentTime - half, to = v.currentTime + half;
+  for (const t of hits) {
+    if (t < from || t > to) continue;
+    const x = xOf(t, w);
+    ctx.fillStyle = 'rgba(126,178,255,.26)';
+    ctx.fillRect(x, 0, 1, base);
+    ctx.fillStyle = 'rgba(126,178,255,.9)';
+    ctx.fillRect(x, base - 4, 1, 4);
+  }
+}
+
+function hit(x, w) {
+  const t = tOf(x, w), tol = half * 2 * 0.012;
+  let best = null, bd = tol;
+  events.forEach((e, i) => { const d = Math.abs(e.t - t); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+
+tl.onpointerdown = (ev) => {
+  const { w } = layout();
+  const x = ev.offsetX;
+  const i = hit(x, w);
+  if (i !== null) { sel = i; dragIdx = i; tl.setPointerCapture(ev.pointerId); }
+  else { sel = null; v.currentTime = Math.max(0, Math.min(duration, tOf(x, w))); }
+  refresh();
+};
+tl.onpointermove = (ev) => {
+  if (dragIdx === null) return;
+  const { w } = layout();
+  events[dragIdx].t = Math.max(0, Math.min(duration, +tOf(ev.offsetX, w).toFixed(3)));
+  markDirty(); refresh();
+};
+tl.onpointerup = () => { dragIdx = null; };
+
+// --- the shape canvas -------------------------------------------------
+// Same idea as the timeline: drag a point, click empty space to add one. The
+// pale ticks under the curve are the impacts it renders to, so what you draw
+// and what plays can never drift apart.
+const sc = document.getElementById('shape');
+const sctx = sc.getContext('2d');
+const SPAD = 16;
+let shapeDrag = null;
+
+function shapeLayout() {
+  const r = sc.getBoundingClientRect();
+  if (sc.width !== r.width * devicePixelRatio) {
+    sc.width = r.width * devicePixelRatio;
+    sc.height = r.height * devicePixelRatio;
+  }
+  return { w: r.width, h: r.height };
+}
+/** Seconds visible on the shape canvas — a little past the curve's own end. */
+function shapeSpan(shape) { return Math.max(0.3, shapeDuration(shape) * 1.25); }
+
+function drawShape() {
+  const { w, h } = shapeLayout();
+  sctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  sctx.clearRect(0, 0, w, h);
+  const e = sel !== null ? events[sel] : null;
+  sc.classList.toggle('off', !e || !e.shape);
+  if (!e || !e.shape) return;
+
+  const span = shapeSpan(e.shape);
+  const base = h - SPAD;
+  const X = t => SPAD + (t / span) * (w - SPAD * 2);
+  const Y = i => SPAD + (1 - i) * (base - SPAD);
+
+  // Where each weight takes over, so you can see what a point will play as.
+  sctx.strokeStyle = 'rgba(255,255,255,.13)';
+  sctx.lineWidth = 1;
+  sctx.setLineDash([2, 4]);
+  for (const i of [.2, .4, .62, .84]) {
+    sctx.beginPath(); sctx.moveTo(SPAD, Y(i)); sctx.lineTo(w - SPAD, Y(i)); sctx.stroke();
+  }
+  sctx.setLineDash([]);
+  sctx.strokeStyle = 'rgba(255,255,255,.2)';
+  sctx.beginPath(); sctx.moveTo(SPAD, base); sctx.lineTo(w - SPAD, base); sctx.stroke();
+
+  // The impacts that will actually fire.
+  const steps = sampleShape(e.shape);
+  sctx.strokeStyle = 'rgba(255,255,255,.55)'; sctx.lineWidth = 2;
+  for (const st of steps) {
+    sctx.beginPath();
+    sctx.moveTo(X(st.t), base);
+    sctx.lineTo(X(st.t), base - 5 - st.i * (base - SPAD - 5));
+    sctx.stroke();
+  }
+
+  // The curve.
+  sctx.strokeStyle = '#3DDC97'; sctx.lineWidth = 2;
+  sctx.beginPath();
+  const N = 90, end = shapeDuration(e.shape);
+  for (let k = 0; k <= N; k++) {
+    const t = (k / N) * end;
+    const x = X(t), y = Y(intensityAt(e.shape, t));
+    k === 0 ? sctx.moveTo(x, y) : sctx.lineTo(x, y);
+  }
+  sctx.stroke();
+
+  // Control points.
+  e.shape.points.forEach((pt, k) => {
+    sctx.beginPath();
+    sctx.arc(X(pt.t), Y(pt.i), k === shapeDrag ? 7 : 5, 0, Math.PI * 2);
+    sctx.fillStyle = k === shapeDrag ? '#3DDC97' : '#0a0a0a';
+    sctx.fill(); sctx.strokeStyle = '#3DDC97'; sctx.lineWidth = 2; sctx.stroke();
+  });
+}
+
+function shapeHit(x, y, e) {
+  const { w, h } = shapeLayout();
+  const span = shapeSpan(e.shape), base = h - SPAD;
+  const X = t => SPAD + (t / span) * (w - SPAD * 2);
+  const Y = i => SPAD + (1 - i) * (base - SPAD);
+  let best = null, bd = 22;
+  e.shape.points.forEach((pt, k) => {
+    const d = Math.hypot(X(pt.t) - x, Y(pt.i) - y);
+    if (d < bd) { bd = d; best = k; }
+  });
+  return best;
+}
+function shapeCoords(x, y, e) {
+  const { w, h } = shapeLayout();
+  const span = shapeSpan(e.shape), base = h - SPAD;
+  return {
+    t: Math.max(0, ((x - SPAD) / (w - SPAD * 2)) * span),
+    i: Math.max(0, Math.min(1, 1 - (y - SPAD) / (base - SPAD))),
+  };
+}
+
+sc.onpointerdown = (ev) => {
+  const e = sel !== null ? events[sel] : null;
+  if (!e || !e.shape) return;
+  const k = shapeHit(ev.offsetX, ev.offsetY, e);
+  if (k !== null) { shapeDrag = k; sc.setPointerCapture(ev.pointerId); }
+  else {
+    const c = shapeCoords(ev.offsetX, ev.offsetY, e);
+    const pts = [...e.shape.points, { t: +c.t.toFixed(3), i: +c.i.toFixed(3) }]
+      .sort((a, b) => a.t - b.t);
+    e.shape = { ...e.shape, points: pts };
+    markDirty();
+  }
+  drawShape();
+};
+sc.onpointermove = (ev) => {
+  if (shapeDrag === null) return;
+  const e = events[sel];
+  const c = shapeCoords(ev.offsetX, ev.offsetY, e);
+  const pts = e.shape.points.map(p => ({ ...p }));
+  // The first point anchors at t=0; the rest cannot cross a neighbour, which
+  // would leave the curve doubling back on itself.
+  const lo = shapeDrag > 0 ? pts[shapeDrag - 1].t + 0.005 : 0;
+  const hi = shapeDrag < pts.length - 1 ? pts[shapeDrag + 1].t - 0.005 : 3;
+  pts[shapeDrag] = {
+    t: shapeDrag === 0 ? 0 : +Math.max(lo, Math.min(hi, c.t)).toFixed(3),
+    i: +c.i.toFixed(3),
+  };
+  e.shape = { ...e.shape, points: pts };
+  markDirty(); drawShape(); refreshInfo(shapeDrag);
+};
+sc.onpointerup = () => {
+  if (shapeDrag !== null) { shapeDrag = null; drawShape(); refreshInfo(); playSelected(); }
+};
+/**
+ * Right-click removes a point. Drawing is not drawing if the only direction
+ * is more points — two is the floor, because a curve needs somewhere to start
+ * and somewhere to end.
+ */
+sc.oncontextmenu = (ev) => {
+  ev.preventDefault();
+  const e = sel !== null ? events[sel] : null;
+  if (!e?.shape) return;
+  const k = shapeHit(ev.offsetX, ev.offsetY, e);
+  if (k === null) return;
+  if (e.shape.points.length <= 2) {
+    document.getElementById('status').textContent = 'a shape needs two points — Make plain instead';
+    return;
+  }
+  const pts = e.shape.points.filter((_, j) => j !== k).map(p => ({ ...p }));
+  // The curve is measured from the tap, so it always starts at zero.
+  if (pts[0].t !== 0) pts[0].t = 0;
+  e.shape = { ...e.shape, points: pts };
+  markDirty(); refresh(); playSelected();
+};
+
+document.getElementById('copy').onclick = () => {
+  const e = sel !== null ? events[sel] : null;
+  if (!e?.shape) return;
+  effect = JSON.parse(JSON.stringify(e.shape));
+  document.getElementById('status').textContent = 'effect copied';
+  refresh();
+};
+document.getElementById('paste').onclick = () => {
+  const e = sel !== null ? events[sel] : null;
+  if (!e || !effect) return;
+  e.shape = JSON.parse(JSON.stringify(effect));
+  markDirty(); refresh(); playSelected();
+};
+
+/** Hear the selected tap exactly as it will play. */
+function playSelected() {
+  const e = sel !== null ? events[sel] : null;
+  if (!e) return;
+  for (const st of stepsOf(e)) {
+    if (st.t <= 0) click(st.w); else setTimeout(() => click(st.w), st.t * 1000);
+  }
+}
+document.getElementById('feel').onclick = playSelected;
+
+document.getElementById('draw').onclick = () => {
+  const e = events[sel];
+  if (!e) return;
+  if (e.shape) {
+    delete e.shape;                     // back to a plain single impact
+  } else {
+    // Seed from the weight it already has, as a short swell — something to
+    // pull around rather than a blank canvas.
+    const i = WEIGHT_I[e.w] ?? 0.5;
+    e.shape = {
+      points: [{ t: 0, i: +(i * 0.5).toFixed(3) }, { t: 0.18, i: +i.toFixed(3) }],
+      curve: 'linear',
+    };
+  }
+  markDirty(); refresh(); playSelected();
+};
+document.getElementById('curve').onclick = () => {
+  const e = events[sel];
+  if (!e?.shape) return;
+  const order = ['linear', 'smooth', 'step'];
+  const k = order.indexOf(e.shape.curve ?? 'linear');
+  e.shape = { ...e.shape, curve: order[(k + 1) % order.length] };
+  markDirty(); refresh(); playSelected();
+};
+
+/**
+  * What the effect is, in numbers. Pass a point index while it is being
+  * dragged and that point's own time and intensity lead — dragging by eye is
+  * fine for the curve's feel, but a burst meant to land at 120ms wants to be
+  * readable as 120ms.
+  */
+function refreshInfo(drag) {
+  const e = sel !== null ? events[sel] : null;
+  const info = document.getElementById('shapeinfo');
+  if (!e) { info.textContent = ''; return; }
+  if (!e.shape) { info.textContent = 'Plain tap — one impact'; return; }
+  const st = sampleShape(e.shape);
+  const peak = Math.max(...e.shape.points.map(p => p.i));
+  const summary =
+    `${st.length} impacts over ${Math.round(shapeDuration(e.shape) * 1000)} ms · peak ${peak.toFixed(2)}`;
+  const pt = drag != null ? e.shape.points[drag] : null;
+  info.textContent = pt
+    ? `${Math.round(pt.t * 1000)} ms · ${pt.i.toFixed(2)}  —  ${summary}`
+    : summary;
+}
+
+// --- editing ----------------------------------------------------------
+function markDirty() {
+  dirty = true;
+  document.getElementById('save').disabled = false;
+  document.getElementById('revert').disabled = false;
+  document.getElementById('status').textContent = 'unsaved';
+}
+function refresh() {
+  const e = sel !== null ? events[sel] : null;
+  document.getElementById('sel').innerHTML = e
+    ? `<span class="w-swatch" style="background:${COLOR[e.w]}"></span>` +
+      (e.shape ? '<b>shaped</b>' : `<b>${e.w}</b>`) +
+      ` <span class="muted">at</span> <b>${e.t.toFixed(3)}s</b>`
+    : '<span class="muted">Nothing selected — click a bar below.</span>';
+  for (const id of ['softer','harder','left','right','del','draw','feel'])
+    document.getElementById(id).disabled = !e;
+  // Snapping needs somewhere to snap TO, which the audio decode provides.
+  document.getElementById('snap').disabled = !e || !hits.length;
+  // Weight is what a PLAIN tap plays; on a shaped one the same two buttons
+  // scale the whole curve, so they stay live either way.
+  document.getElementById('copy').disabled = !e?.shape;
+  document.getElementById('paste').disabled = !e || !effect;
+  document.getElementById('curve').disabled = !e || !e.shape;
+  document.getElementById('curve').textContent =
+    e?.shape ? (e.shape.curve ?? 'linear').replace(/^./, c => c.toUpperCase()) : 'Linear';
+  document.getElementById('draw').textContent = e?.shape ? 'Make plain' : 'Draw a shape';
+  document.getElementById('draw').classList.toggle('on', !!e?.shape);
+  document.getElementById('count').textContent =
+    events.length + ' taps · ' + events.filter(x => x.shape).length + ' shaped';
+  refreshInfo();
+  drawShape();
+  draw();
+}
+/**
+  * Softer / Harder.
+  *
+  * A plain tap steps through the six weights. A drawn effect has no single
+  * weight, so it is SCALED instead — every point by the same factor, which is
+  * the only way to make a curve heavier and still have it be that curve.
+  * Going up, the factor is capped so the peak lands at 1 rather than being
+  * clipped there: clipping flattens a swell into a slab, one press at a time.
+  */
+function weight(dir) {
+  if (sel === null) return;
+  const e = events[sel];
+  if (e.shape) {
+    const peak = Math.max(...e.shape.points.map(p => p.i));
+    const k = dir > 0 ? Math.min(1.15, 1 / peak) : 1 / 1.15;
+    if (k === 1) {
+      document.getElementById('status').textContent = 'already at full intensity';
+      return;
+    }
+    e.shape = {
+      ...e.shape,
+      points: e.shape.points.map(p => ({ ...p, i: +Math.min(1, p.i * k).toFixed(3) })),
+    };
+    markDirty(); refresh(); playSelected();
+    return;
+  }
+  const i = WEIGHTS.indexOf(e.w);
+  e.w = WEIGHTS[Math.max(0, Math.min(WEIGHTS.length - 1, i + dir))];
+  click(e.w); markDirty(); refresh();
+}
+function nudge(d) {
+  if (sel === null) return;
+  events[sel].t = Math.max(0, Math.min(duration, +(events[sel].t + d).toFixed(3)));
+  markDirty(); refresh();
+}
+/** Move the selected tap onto the hit it was presumably meant to land on. */
+function snapToHit() {
+  if (sel === null) return;
+  const h = nearestHit(events[sel].t);
+  if (h === null) {
+    document.getElementById('status').textContent = 'no hit within half a second';
+    return;
+  }
+  events[sel].t = h;
+  click(events[sel].w); markDirty(); refresh();
+}
+/**
+ * Retime the whole score. Taps that would cross the start of the film stop at
+ * zero rather than being dropped — Revert is one button away, and silently
+ * losing the opening taps is worse than stacking them.
+ */
+function shiftAll(d) {
+  for (const e of events) e.t = Math.max(0, Math.min(duration, +(e.t + d).toFixed(3)));
+  markDirty(); refresh();
+}
+document.getElementById('softer').onclick = () => weight(-1);
+document.getElementById('harder').onclick = () => weight(1);
+document.getElementById('left').onclick = () => nudge(-0.02);
+document.getElementById('right').onclick = () => nudge(0.02);
+document.getElementById('snap').onclick = snapToHit;
+document.getElementById('allleft').onclick = () => shiftAll(-0.02);
+document.getElementById('allright').onclick = () => shiftAll(0.02);
+document.getElementById('del').onclick = () => {
+  if (sel === null) return;
+  events.splice(sel, 1); sel = null; markDirty(); refresh();
+};
+document.getElementById('add').onclick = () => {
+  const t = +v.currentTime.toFixed(3);
+  events.push({ t, w: 'medium' });
+  events.sort((a, b) => a.t - b.t);
+  sel = events.findIndex(e => e.t === t);
+  click('medium'); markDirty(); refresh();
+};
+
+// --- save -------------------------------------------------------------
+document.getElementById('save').onclick = async () => {
+  const r = await fetch('/save', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ events, duration }),
+  }).then(x => x.json());
+  if (r.ok) {
+    original = JSON.parse(JSON.stringify(events));
+    dirty = false;
+    document.getElementById('save').disabled = true;
+    document.getElementById('status').textContent = 'saved ' + r.count + ' taps — rebuild to feel it';
+  } else {
+    document.getElementById('status').textContent = 'save failed: ' + r.error;
+  }
+};
+document.getElementById('revert').onclick = () => {
+  events = JSON.parse(JSON.stringify(original));
+  sel = null; dirty = false;
+  document.getElementById('save').disabled = true;
+  document.getElementById('revert').disabled = true;
+  document.getElementById('status').textContent = '';
+  refresh();
+};
+
+// --- keys -------------------------------------------------------------
+addEventListener('keydown', (e) => {
+  if (e.metaKey && e.key === 's') { e.preventDefault(); document.getElementById('save').click(); return; }
+  const step = e.shiftKey ? 1 : 1 / 30;
+  switch (e.key) {
+    case ' ': e.preventDefault(); play(); break;
+    case 'ArrowLeft': e.preventDefault(); v.currentTime = Math.max(0, v.currentTime - step); break;
+    case 'ArrowRight': e.preventDefault(); v.currentTime = Math.min(duration, v.currentTime + step); break;
+    case 'ArrowUp': e.preventDefault(); weight(1); break;
+    case 'ArrowDown': e.preventDefault(); weight(-1); break;
+    case ',': nudge(-0.02); break;
+    case '.': nudge(0.02); break;
+    case 'a': document.getElementById('add').click(); break;
+    case 's': if (!e.metaKey) document.getElementById('draw').click(); break;
+    case 'c': document.getElementById('curve').click(); break;
+    case 'n': snapToHit(); break;
+    case 'p': playSelected(); break;
+    case 'Backspace': case 'Delete': document.getElementById('del').click(); break;
+  }
+});
+
+addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+</script>
+</body>
+</html>

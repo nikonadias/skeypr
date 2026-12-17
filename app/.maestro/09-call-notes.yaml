@@ -1,0 +1,56 @@
+# Call notes: what gets typed while on a call with a prospect.
+#
+# The same flow runs on a phone and on an iPad. On a phone the list and the
+# note take turns; on an iPad (SKEYPR_SIM="iPad Pro 11-inch (M5)") they sit
+# side by side and the tab bar carries a Notes tab. What must hold on both:
+# the seeded notes are listed, a note opens, and what is typed is reported as
+# saved without anyone pressing Save.
+appId: com.skeypr.app
+name: Call notes — list, open, type, saved
+---
+- launchApp:
+    clearState: false
+
+# An iPad has the tab. Screenshot it there before going through the deep link.
+- runFlow:
+    when:
+      visible: 'Notes'
+    commands:
+      - tapOn: 'Notes'
+      - assertVisible: 'Call notes'
+      # A row is one pressable, so its label is the heading, the person and the
+      # preview together: match by id, and by a pattern for the words.
+      - assertVisible:
+          id: 'note-row-n1'
+      - assertVisible: '.*Vista Labs intro call.*'
+      - takeScreenshot: shots/22-notes-tab-two-panes
+      - tapOn:
+          id: 'note-row-n1'
+      - assertVisible: 'Saved'
+      - takeScreenshot: shots/22-notes-tab-note-open
+
+# Every device: the modal route a person's page and Lists both open.
+- openLink: skeyprapp://call-notes
+# iOS may ask before handing a link to the app, a moment after the link is
+# sent. Wait briefly for the question and say yes; carry on when it never comes.
+- extendedWaitUntil:
+    visible: 'Open'
+    timeout: 4000
+    optional: true
+- tapOn:
+    text: 'Open'
+    optional: true
+- assertVisible: 'Call notes'
+- assertVisible:
+    id: 'note-row-n1'
+- assertVisible: '.*Cold call, front desk.*'
+- takeScreenshot: shots/23-notes-list
+
+- tapOn:
+    id: 'notes-new'
+- assertVisible: 'Nothing to save yet'
+- tapOn:
+    id: 'note-body'
+- inputText: 'Budget approved. Starting in November.'
+- assertVisible: 'Saved'
+- takeScreenshot: shots/23-notes-typed-saved

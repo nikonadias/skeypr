@@ -1,0 +1,58 @@
+# The calendar's four modes (Eli, 2026-11-17: Month, Week, Day, List are back
+# on a selector beside the heptagon menu). No events or reminders panel is
+# docked under any of them. If a geometry view throws, the screen goes blank and only a real
+# render catches it.
+appId: com.skeypr.app
+name: Calendar modes
+---
+- launchApp:
+    clearState: false
+
+# Week (default): the sundial, no events or reminders panel
+- assertNotVisible: 'Reminders'
+- assertVisible:
+    id: 'menu-button'
+- takeScreenshot: shots/01-week
+
+# The menu spreads into its seven corners
+- tapOn:
+    id: 'menu-button'
+- assertVisible:
+    id: 'menu-add'
+- assertVisible:
+    id: 'menu-today'
+- takeScreenshot: shots/01b-menu-open
+
+# Day: the pyramid, with the days either side peeking in at the edges
+- tapOn:
+    id: 'menu-day'
+- assertVisible: '.*Gym.*'
+- takeScreenshot: shots/02-day
+- swipe:
+    direction: LEFT
+- takeScreenshot: shots/02b-next-day
+
+# The menu takes it back to the week
+- tapOn:
+    id: 'menu-button'
+- tapOn:
+    id: 'menu-week'
+- assertVisible:
+    id: 'menu-button'
+
+# The selector: Month, List, and back to the week where the app started
+- tapOn:
+    id: 'mode-month'
+- assertVisible:
+    id: 'month-details'
+- takeScreenshot: shots/03-month
+- tapOn:
+    id: 'mode-list'
+- takeScreenshot: shots/04-list
+- tapOn:
+    id: 'mode-day'
+- takeScreenshot: shots/05-day-from-selector
+- tapOn:
+    id: 'mode-week'
+- assertVisible:
+    id: 'menu-button'

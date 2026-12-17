@@ -1,0 +1,43 @@
+# Accounts arrived in 1.1. Two things a reviewer would trip on: a sign-in sheet
+# with no way out, and a sign-in button that does nothing. This simulator build
+# has no Firebase config (.env is not in the repo), so the Settings card must
+# SAY sign-in is unavailable rather than offer a dead button; a build with the
+# config shows the "Sign in" row, and the sheet it opens must close.
+#
+# The Account card is the first card on Settings, so the unavailable line is
+# checked before any scrolling (scrolling down first left the flow at the
+# bottom of the page looking upward on 2026-09-20). Both branches are
+# exercised with `when:` so the flow is honest about which build it ran
+# against — look at the screenshot name.
+appId: com.skeypr.app
+name: Account — sign-in has words, and an exit
+---
+- launchApp:
+    clearState: false
+# Utilities is the button at the top right.
+- tapOn:
+    id: 'utilities-button'
+- tapOn: '.*Settings.*'
+- assertVisible: 'Settings'
+
+- runFlow:
+    when:
+      visible: '.*not available in this build.*'
+    commands:
+      - takeScreenshot: shots/15-sign-in-unavailable
+
+- runFlow:
+    when:
+      notVisible: '.*not available in this build.*'
+    commands:
+      - scrollUntilVisible:
+          element:
+            text: '.*Sign in to sync.*'
+          direction: DOWN
+          timeout: 8000
+      - tapOn: '.*Sign in to sync.*'
+      - assertVisible: 'Your account'
+      - assertVisible: 'Close'
+      - takeScreenshot: shots/15-sign-in
+      - tapOn: 'Close'
+      - assertVisible: 'Settings'

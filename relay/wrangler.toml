@@ -1,0 +1,111 @@
+# Skeypr Relay — Cloudflare Worker config.
+# Deploy with ./deploy.sh, which creates the KV namespace, patches its id in
+# below, sets a strong TOKEN_SECRET, and then deploys.
+name = "skeypr-relay"
+main = "src/index.ts"
+compatibility_date = "2026-06-01"
+
+# The connector's public address. A directory listing pins the server URL
+# forever and reviewers expect the domain to match the service, so it is a
+# Skeypr address rather than a workers.dev one. The workers.dev hostname keeps
+# working; the OAuth issuer is derived from whichever origin a request arrives
+# on, so both are self-consistent and nothing needs a second deploy to agree.
+routes = [
+  { pattern = "mcp.skeypr.com", custom_domain = true }
+]
+# Declaring a route turns the workers.dev address OFF by default, and the
+# shipped app talks to that address. Both stay live: the app keeps its
+# hostname, the connector gets a branded one.
+workers_dev = true
+
+# Pairing codes, app-state snapshots, meter ledgers.
+# Real namespace, created and patched in by ./deploy.sh.
+kv_namespaces = [
+  { binding = "PAIRINGS", id = "YOUR_KV_NAMESPACE_ID" }
+]
+
+# One Durable Object instance per relay session (idFromName(sessionId)), and
+# one MeterDO per account (idFromName("u:<uid>")) plus the "__global__" one
+# that holds the daily spend kill switch.
+[durable_objects]
+bindings = [
+  { name = "SESSION", class_name = "SessionDO" },
+  { name = "METER", class_name = "MeterDO" },
+  { name = "CONNECT", class_name = "ConnectDO" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SessionDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MeterDO"]
+
+# One ConnectDO per account: the calendar snapshot the app uploads, the
+# suggestions connected assistants make, and the list of those assistants.
+[[migrations]]
+tag = "v3"
+new_sqlite_classes = ["ConnectDO"]
+
+# Digest engine: 07:00 UTC morning digest, 19:00 UTC evening digest.
+[triggers]
+crons = ["0 7 * * *", "0 19 * * *"]
+
+[vars]
+# Push delivery is dry-run by default: digests are composed and logged, never
+# sent. The Worker reads this as `DRY_RUN !== 'false'`, so anything but the
+# exact string "false" stays dry — it fails safe. Flip it only when you
+# actually want pushes leaving the Worker.
+DRY_RUN = "true"
+
+# Identity: /ai/generate, /me and /billing/* take a Firebase ID token for this
+# project. The Worker verifies it against Google's published keys.
+FIREBASE_PROJECT_ID = "your-firebase-project"
+
+# The audience every palm attestation (AG9 / VeryAI) is asked for and checked
+# against. Pinned, because this Worker answers on two hostnames and the app
+# and the connector do not use the same one: left to the request's host, a
+# scan started through one could never be confirmed through the other.
+AG9_AUDIENCE = "mcp.skeypr.com"
+APPLE_BUNDLE_ID = "com.skeypr.app"
+
+# Cost caps (see src/metering.ts). Counts are captures per account per UTC
+# day; money is micro-USD (1_000_000 = $1). Change here and redeploy — the
+# app never holds these numbers, it is told its allowance on every reply.
+# Skeypr is free for now: no visible daily limit. 200 is a ceiling nobody
+# should meet; PLUS_DAILY_MICROUSD (now every account) is the real guard.
+FREE_DAILY_CAPTURES = "200"
+# Everything free for now: every account counts as Plus (connected assistants,
+# the Plus allowance). "false" brings the tiers back as they were.
+EVERYONE_PLUS = "true"
+PLUS_DAILY_CAPTURES = "300"
+PLUS_DAILY_MICROUSD = "2000000"
+RATE_PER_MINUTE = "10"
+# The kill switch: every account together, per UTC day. When it trips,
+# /ai/generate answers 503 ai_paused until midnight UTC and the app says so.
+GLOBAL_DAILY_MICROUSD = "100000000"
+
+# The connector's sign-in page (src/oauth/): the Firebase WEB config — public
+# values, the same ones the app ships in its bundle — and whether Sign in with
+# Apple is enabled in Firebase yet (the button stays hidden until it is).
+FIREBASE_WEB_CONFIG = '{}'  # your Firebase web app config, as JSON
+FIREBASE_APPLE_ENABLED = "false"
+
+# Skeypr Plus — App Store Server API. From App Store Connect › Users and
+# Access › Integrations › In-App Purchase: the Issuer ID (above the table) and
+# the key's Key ID. The key file itself is a secret:
+#   npx wrangler secret put ASC_IAP_PRIVATE_KEY   (paste the .p8 contents)
+# Until all three exist, /billing/* answers 503 billing_disabled and every
+# account stays free — nothing is ever granted by default.
+# ASC_ISSUER_ID = ""
+# ASC_IAP_KEY_ID = ""
+
+# TOKEN_SECRET is deliberately NOT a var. In production it is a real secret
+# (`wrangler secret put TOKEN_SECRET` — ./deploy.sh generates and sets one);
+# for local `wrangler dev` it lives in the gitignored .dev.vars.
+
+# Keep the Worker's own log lines ([ag9], [kya], [weekly], [digest]) so a
+# failed palm check can be read after the fact instead of guessed at.
+[observability]
+enabled = true

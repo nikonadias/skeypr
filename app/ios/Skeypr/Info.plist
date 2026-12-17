@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Skeypr</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.2.0</string>
+	<key>CFBundleSignature</key>
+	<string>????</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>skeyprapp</string>
+				<string>com.skeypr.app</string>
+				<string>com.googleusercontent.apps.YOUR_GOOGLE_IOS_CLIENT_ID</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleVersion</key>
+	<string>82</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LSMinimumSystemVersion</key>
+	<string>12.0</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<false/>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Skeypr reads the calendars you switch on in Connect, so events from iCloud, Google or Exchange show up on your week. They stay on this iPhone and do not sync to your account. Skeypr AI and assistants you connect can read them. It never writes to your calendars.</string>
+	<key>NSCalendarsUsageDescription</key>
+	<string>Skeypr reads the calendars you switch on in Connect, so events from iCloud, Google or Exchange show up on your week. They stay on this iPhone and do not sync to your account. Skeypr AI and assistants you connect can read them. It never writes to your calendars.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Skeypr uses your contacts two ways, both started by you: saving a person from Skeypr into your iPhone contacts, and adding one person you pick from the system contact picker. Skeypr never reads or uploads your contact list.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Skeypr uses Face ID to lock your private journal, calendar, and vault.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Skeypr reads your sleep and workout times from the Apple Health app to show them on your calendar. If you turn it on in the Vault, it also reads resting heart rate, heart rate variability, steps and active energy to show beside your days. All of it stays on this iPhone, is not copied or sent anywhere, and Skeypr AI and connected assistants never see it.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Skeypr never writes to Apple Health. Apple asks for this text because the Health capability covers writing as well as reading; the app only reads what the Health setting in Connect names.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Skeypr uses your approximate location, only while the app is open, to show the local weather on your calendar. It is not stored and no location history is kept.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Skeypr listens only when you tap Add, record, or start Voice. Add and voice notes are transcribed on your device. In Voice, your speech goes to Google's Gemini or to ElevenLabs so Skeypr can answer you out loud.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>Skeypr does not collect motion data and never asks for it. This entry is required because the component that provides your approximate location for local weather also links Apple's motion framework.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).expo.index_route</string>
+	</array>
+	<key>RCTNewArchEnabled</key>
+	<true/>
+	<key>RCTRootViewBackgroundColor</key>
+	<integer>4278190080</integer>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Default Configuration</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).SceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<key>UILaunchStoryboardName</key>
+	<string>SplashScreen</string>
+	<key>UIRequiredDeviceCapabilities</key>
+	<array>
+		<string>arm64</string>
+	</array>
+	<key>UIRequiresFullScreen</key>
+	<false/>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleDefault</string>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<false/>
+</dict>
+</plist>

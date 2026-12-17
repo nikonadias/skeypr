@@ -1,0 +1,26 @@
+{
+  "name": "skeypr-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Skeypr Relay \u2014 Cloudflare Worker: pairing, session relay, digest engine, metering ledger (Pro tier backend, v0 scaffold)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "deploy": "wrangler deploy",
+    "connector:live": "node scripts/connector-live.mjs",
+    "control:live": "node scripts/control-live.mjs",
+    "plus": "node scripts/plus-applications.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250620.0",
+    "typescript": "^5.5.0",
+    "vitest": "^3.1.0",
+    "wrangler": "^4.20.0"
+  },
+  "dependencies": {
+    "jose": "^6.2.12"
+  }
+}

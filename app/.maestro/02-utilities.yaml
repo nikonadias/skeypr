@@ -1,0 +1,53 @@
+# Every Utilities card opens a screen. After a large deletion this is where a
+# dead route or a stale import shows up as a blank modal.
+#
+# Selectors are regexes with .* on both sides: RN merges a Pressable card and
+# its children into ONE accessibility element, so the visible label "Ramble" is
+# really the node text "Ramble, Voice journal · transcribed on your device".
+appId: com.skeypr.app
+name: Utilities screens
+---
+- launchApp:
+    clearState: false
+# Utilities is the button at the top right.
+- tapOn:
+    id: 'utilities-button'
+- assertVisible: 'Utilities'
+- takeScreenshot: shots/05-utilities
+
+# Guard against copy that outlived its feature. The first four describe things
+# the v1 cut removed; the rest are the 1.0 privacy-moat pitch, which 1.1 (with
+# accounts, sync and cloud AI) can no longer claim. If any reappears on this
+# screen, it is either vapor or a false statement in front of a reviewer.
+- assertNotVisible: '.*weekly debrief.*'
+- assertNotVisible: '.*on-device AI.*'
+- assertNotVisible: '.*Skeypr Desk.*'
+- assertNotVisible: '.*Sales Tools.*'
+- assertNotVisible: '.*Contacts & Lists.*'
+- assertNotVisible: '.*never leaves.*'
+- assertNotVisible: '.*[Nn]o tracking.*'
+- assertNotVisible: '.*[Nn]o account.*'
+
+# Each modal names its own dismiss ("‹ Back" on Ramble, "Done" elsewhere), so
+# both are tried optionally rather than hard-coding one per screen.
+- tapOn: '.*Ramble.*'
+- assertVisible: '.*Journal.*'
+- takeScreenshot: shots/06-ramble
+- tapOn:
+    text: '.*Back'
+    optional: true
+- tapOn:
+    text: 'Done'
+    optional: true
+
+- tapOn: '.*Outlook.*'
+- takeScreenshot: shots/08-your-data
+- tapOn:
+    text: '.*Back'
+    optional: true
+- tapOn:
+    text: 'Done'
+    optional: true
+
+- tapOn: '.*Settings.*'
+- takeScreenshot: shots/09-settings

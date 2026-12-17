@@ -1,0 +1,696 @@
+[
+  {
+    "type": "client",
+    "name": "get_schedule",
+    "description": "Read the calendar: every event and reminder between two dates, inclusive. Call this before moving, cancelling or completing anything, and whenever the person asks what they have.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "to": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_event",
+    "description": "Put a block of time on the calendar. For anything that repeats (classes, shifts, practice, a weekly habit) give repeat, and this one call puts the whole series on; never add the occurrences one by one.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "title"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, the first day"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "HH:mm, 24 hour"
+        },
+        "duration_hours": {
+          "type": "number",
+          "description": "Default 1, at most 24"
+        },
+        "notes": {
+          "type": "string",
+          "description": "notes"
+        },
+        "category": {
+          "type": "string",
+          "description": "One of the category names given in the system prompt, when the event plainly belongs to one"
+        },
+        "repeat": {
+          "type": "object",
+          "description": "Makes it a series: one event on each matching day from date to until.",
+          "properties": {
+            "weekdays": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 6
+              },
+              "description": "Days it lands on, 0 Sunday to 6 Saturday. Leave out for the weekday of date; all seven for every day."
+            },
+            "until": {
+              "type": "string",
+              "description": "YYYY-MM-DD, the last day of the series"
+            }
+          },
+          "required": [
+            "until"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "date",
+        "start_time"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_reminder",
+    "description": "A timed alert. Use for \"remind me\", alarms, and anything that should ping.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "title"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "time": {
+          "type": "string",
+          "description": "HH:mm, 24 hour"
+        },
+        "recurrence": {
+          "type": "string",
+          "description": "recurrence",
+          "enum": [
+            "once",
+            "daily",
+            "weekly",
+            "monthly",
+            "yearly"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "description": "notes"
+        }
+      },
+      "required": [
+        "title",
+        "date",
+        "time"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_task",
+    "description": "A to-do with no fixed time. It does not ping.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "title"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD, default today"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "move_event",
+    "description": "Re-time an existing event by id. Give only the fields that change. A goal step on the calendar takes the new date with its block.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "HH:mm"
+        },
+        "duration_hours": {
+          "type": "number",
+          "description": "duration hours"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "move_reminder",
+    "description": "Re-time an existing reminder or task by id.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        },
+        "date": {
+          "type": "string",
+          "description": "date"
+        },
+        "time": {
+          "type": "string",
+          "description": "HH:mm"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "rename_event",
+    "description": "Change the title or notes of an existing event by id.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        },
+        "title": {
+          "type": "string",
+          "description": "title"
+        },
+        "notes": {
+          "type": "string",
+          "description": "notes"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "delete_event",
+    "description": "Remove an event by id. Only when the person asked to cancel or remove it.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "delete_reminder",
+    "description": "Remove a reminder or task by id.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        }
+      },
+      "required": [
+        "id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "complete_reminder",
+    "description": "Mark a reminder or task done, or not done.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "id"
+        },
+        "done": {
+          "type": "boolean",
+          "description": "done"
+        }
+      },
+      "required": [
+        "id",
+        "done"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "find_contacts",
+    "description": "Search the people the person has saved, by name or company.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "query"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_contact",
+    "description": "Save a person they met. A follow_up date also sets a reminder.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "name"
+        },
+        "company": {
+          "type": "string",
+          "description": "company"
+        },
+        "phone": {
+          "type": "string",
+          "description": "phone"
+        },
+        "email": {
+          "type": "string",
+          "description": "email"
+        },
+        "note": {
+          "type": "string",
+          "description": "note"
+        },
+        "list": {
+          "type": "string",
+          "description": "A contact list name, if they named one"
+        },
+        "follow_up": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_note",
+    "description": "Write to the journal. Use for thoughts, feelings and anything that is not an event, reminder, task or person.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "content": {
+          "type": "string",
+          "description": "content"
+        }
+      },
+      "required": [
+        "content"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "direct_assistants",
+    "description": "Give the outside assistants the person connected to Skeypr (Claude, Grok and the like) standing directions for how to handle their week. Use when the person says to tell, brief or instruct their assistants. Replaces the current directions unless append is true. An empty text clears them.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The directions in the person’s own words, one paragraph, plain text. Empty clears."
+        },
+        "append": {
+          "type": "boolean",
+          "description": "Add to the existing directions instead of replacing them. Default false."
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "list_assistants",
+    "description": "The outside assistants the person connected, each by name with its id, whether it is paused, what it may do per resource (now and at most), quiet hours, daily call budget, when it was last active and how many of its suggestions wait. Call this before managing or addressing one.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "type": "client",
+    "name": "manage_assistant",
+    "description": "Change one connected assistant: pause, resume, set_level (what it may do with a resource), quiet_hours, daily_budget or disconnect. Name it by id from list_assistants, or by name. Lowering a level is immediate; raising one needs the person’s own approval in Connect.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The id from list_assistants"
+        },
+        "name": {
+          "type": "string",
+          "description": "Its name, when there is no id"
+        },
+        "action": {
+          "type": "string",
+          "description": "action",
+          "enum": [
+            "pause",
+            "resume",
+            "set_level",
+            "quiet_hours",
+            "daily_budget",
+            "disconnect"
+          ]
+        },
+        "level": {
+          "type": "string",
+          "description": "For set_level",
+          "enum": [
+            "off",
+            "read",
+            "suggest"
+          ]
+        },
+        "resource": {
+          "type": "string",
+          "description": "For set_level. Default calendar",
+          "enum": [
+            "calendar",
+            "contacts",
+            "notes"
+          ]
+        },
+        "start": {
+          "type": "string",
+          "description": "For quiet_hours: HH:mm. Leave start and end out to clear them"
+        },
+        "end": {
+          "type": "string",
+          "description": "For quiet_hours: HH:mm"
+        },
+        "daily_budget": {
+          "type": "number",
+          "description": "For daily_budget: calls a day",
+          "enum": [
+            100,
+            500,
+            1000
+          ]
+        }
+      },
+      "required": [
+        "action"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "list_goals",
+    "description": "The person’s goals, each with its id, weekly target hours, hours logged this week, done and total step counts, and every step (id, title, due date, size, done, whether it is on the calendar). Call this before planning, scheduling, completing or reviewing.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {},
+      "required": []
+    }
+  },
+  {
+    "type": "client",
+    "name": "add_goal",
+    "description": "Save a new goal the person states. Break it down afterwards with plan_goal.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "description": "The goal in the person’s own words, one short line"
+        },
+        "target_hours_per_week": {
+          "type": "number",
+          "description": "Hours a week they want to give it, if they said"
+        },
+        "category": {
+          "type": "string",
+          "description": "One of the category names given in the system prompt, when the goal plainly belongs to one"
+        },
+        "why": {
+          "type": "string",
+          "description": "Why it matters to them, if they said"
+        }
+      },
+      "required": [
+        "text"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "plan_goal",
+    "description": "Save steps under a goal once the person has said yes to them: small, concrete, dated steps, every one in the steps array. Adds to the steps already there; to change or drop one, use edit_step. This does not put anything on the calendar.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "The id from list_goals or add_goal"
+        },
+        "steps": {
+          "type": "array",
+          "description": "In order. Each one a single sitting.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Starts with a verb, under ten words"
+              },
+              "due": {
+                "type": "string",
+                "description": "YYYY-MM-DD"
+              },
+              "size_minutes": {
+                "type": "number",
+                "description": "How long one sitting takes"
+              }
+            },
+            "required": [
+              "title"
+            ]
+          }
+        }
+      },
+      "required": [
+        "goal_id",
+        "steps"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "schedule_step",
+    "description": "Put one goal step on the calendar as a block of time, in an open slot you found with get_schedule. Waits for the person to confirm. Links the event to the step.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "type": "string",
+          "description": "The id from list_goals or plan_goal"
+        },
+        "date": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "start_time": {
+          "type": "string",
+          "description": "HH:mm, 24 hour"
+        },
+        "duration_hours": {
+          "type": "number",
+          "description": "Default: the step size, else 1"
+        }
+      },
+      "required": [
+        "step_id",
+        "date",
+        "start_time"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "edit_step",
+    "description": "Change one goal step: its title, size or due date, or remove it. Use this to revise a plan rather than saving a second copy. A step on the calendar is re-timed with move_event; take its block off with delete_event before removing the step.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "type": "string",
+          "description": "The id from list_goals or plan_goal"
+        },
+        "title": {
+          "type": "string",
+          "description": "Starts with a verb, under ten words"
+        },
+        "size_minutes": {
+          "type": "number",
+          "description": "size minutes"
+        },
+        "due": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "remove": {
+          "type": "boolean",
+          "description": "True to take the step out of the goal"
+        }
+      },
+      "required": [
+        "step_id"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "complete_step",
+    "description": "Mark a goal step done, or not done.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "step_id": {
+          "type": "string",
+          "description": "step id"
+        },
+        "done": {
+          "type": "boolean",
+          "description": "done"
+        }
+      },
+      "required": [
+        "step_id",
+        "done"
+      ]
+    }
+  },
+  {
+    "type": "client",
+    "name": "review_goal",
+    "description": "Planned against done steps, and target against actual hours, for one goal or all of them over a date range. Use for check ins and before planning the next week.",
+    "expects_response": true,
+    "response_timeout_secs": 120,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "goal_id": {
+          "type": "string",
+          "description": "Leave out to review every goal"
+        },
+        "from": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        },
+        "to": {
+          "type": "string",
+          "description": "YYYY-MM-DD"
+        }
+      },
+      "required": [
+        "from",
+        "to"
+      ]
+    }
+  }
+]

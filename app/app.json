@@ -1,0 +1,136 @@
+{
+  "expo": {
+    "name": "Skeypr",
+    "slug": "skeypr-app",
+    "version": "1.2.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/heptagon-icon-1024.png",
+    "scheme": "skeyprapp",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#000000",
+    "ios": {
+      "bundleIdentifier": "com.skeypr.app",
+      "buildNumber": "82",
+      "supportsTablet": true,
+      "requireFullScreen": false,
+      "appleTeamId": "YOUR_APPLE_TEAM_ID",
+      "usesAppleSignIn": true,
+      "entitlements": {
+        "com.apple.developer.applesignin": [
+          "Default"
+        ],
+        "com.apple.developer.healthkit": true
+      },
+      "infoPlist": {
+        "NSCalendarsUsageDescription": "Skeypr reads the calendars you switch on in Connect, so events from iCloud, Google or Exchange show up on your week. They stay on this iPhone and do not sync to your account. Skeypr AI and assistants you connect can read them. It never writes to your calendars.",
+        "NSCalendarsFullAccessUsageDescription": "Skeypr reads the calendars you switch on in Connect, so events from iCloud, Google or Exchange show up on your week. They stay on this iPhone and do not sync to your account. Skeypr AI and assistants you connect can read them. It never writes to your calendars.",
+        "NSContactsUsageDescription": "Skeypr uses your contacts two ways, both started by you: saving a person from Skeypr into your iPhone contacts, and adding one person you pick from the system contact picker. Skeypr never reads or uploads your contact list.",
+        "NSMotionUsageDescription": "Skeypr does not collect motion data and never asks for it. This entry is required because the component that provides your approximate location for local weather also links Apple's motion framework.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "skeyprapp",
+              "com.skeypr.app",
+              "com.googleusercontent.apps.YOUR_GOOGLE_IOS_CLIENT_ID"
+            ]
+          }
+        ],
+        "NSHealthShareUsageDescription": "Skeypr reads your sleep and workout times from the Apple Health app to show them on your calendar. If you turn it on in the Vault, it also reads resting heart rate, heart rate variability, steps and active energy to show beside your days. All of it stays on this iPhone, is not copied or sent anywhere, and Skeypr AI and connected assistants never see it."
+      }
+    },
+    "android": {
+      "package": "com.skeypr.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/heptagon-icon-1024.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/skeypr-splash.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#000000"
+        }
+      ],
+      "expo-image",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Skeypr listens only when you tap Add, record, or start Voice. Add and voice notes are transcribed on your device. In Voice, your speech goes to Google's Gemini or to ElevenLabs so Skeypr can answer you out loud."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Skeypr uses your approximate location, only while the app is open, to show the local weather on your calendar. It is not stored and no location history is kept.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ],
+      "expo-asset",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Skeypr",
+              "label": "Skeypr Quick Note",
+              "minWidth": "180dp",
+              "minHeight": "110dp",
+              "description": "Quick voice note + your next event",
+              "previewImage": "./assets/images/skeypr-icon.png",
+              "targetCellWidth": 3,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000
+            }
+          ]
+        }
+      ],
+      "expo-secure-store",
+      "expo-apple-authentication",
+      "@bacons/apple-targets",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Skeypr uses Face ID to lock your private journal, calendar, and vault."
+        }
+      ],
+      "expo-video",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Skeypr reads your sleep and workout times from the Apple Health app to show them on your calendar. If you turn it on in the Vault, it also reads resting heart rate, heart rate variability, steps and active energy to show beside your days. All of it stays on this iPhone, is not copied or sent anywhere, and Skeypr AI and connected assistants never see it.",
+          "NSHealthUpdateUsageDescription": false,
+          "background": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

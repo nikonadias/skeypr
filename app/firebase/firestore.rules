@@ -1,0 +1,46 @@
+rules_version = '2';
+
+// Skeypr — Firestore rules.
+//
+// Every signed-in account reads and writes ONLY its own subtree,
+// users/{uid}/**. Sync documents are shape-checked: exactly the four keys the
+// engine writes, with integer version and clock. The website waitlist keeps
+// its create-only door. Everything else is closed.
+//
+// Deploy: `npx firebase-tools deploy --only firestore:rules` (after
+// `firebase login`), or paste into the console's Rules tab.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /{store}/{docId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['v', 'u', 'deletedAt', 'd'])
+          && request.resource.data.v is int
+          && request.resource.data.u is int
+          && (request.resource.data.deletedAt == null || request.resource.data.deletedAt is int)
+          && (request.resource.data.d == null || request.resource.data.d is map);
+      }
+    }
+
+    // skeypr.com waitlist form (Framer custom code): anyone may add an email,
+    // nobody may read the list from a client.
+    match /waitlist/{doc} {
+      allow create: if request.resource.data.keys().hasOnly(['email', 'source', 'ts'])
+        && request.resource.data.email is string
+        && request.resource.data.email.size() < 320;
+      allow read, update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

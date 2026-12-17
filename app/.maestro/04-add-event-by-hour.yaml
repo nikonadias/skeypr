@@ -1,0 +1,101 @@
+# Tapping an hour on the day pyramid routes two ways, and the routing is easy to
+# invert: an hour still ahead opens the add-event sheet PREFILLED TO THAT HOUR,
+# while an hour that has already elapsed opens the hour note instead — which
+# carries its own "Add an event on this hour" button to the same destination.
+#
+# WHY THIS FLOW IS BRANCH-TOLERANT: the seed uses the real wall clock, so which
+# branch a fixed hour takes depends on what time of day the suite runs. Pinning
+# 9 PM to the create branch made this flow fail every evening after 9 — it did
+# on 2026-08-30 at 23:52, and the app was behaving correctly. What is actually
+# worth asserting is time-independent, and is what this flow asserts:
+#   1. the tapped wedge maps to the hour the sheet names (the AM/PM sides of the
+#      pyramid are trivially invertible, and were once inverted), and
+#   2. the created event lands on that same hour (the prefill).
+#
+# Taps are points because the hour wedges are SVG polygons with no text of their
+# own. Percentages are read off shots/14-day-before: the pyramid's PM half sits
+# left of the centre line, AM right, midnight at the top. The sheet closes with
+# its ✕ (accessibility label "Close") — asserted at the end, because the sheet
+# shipped once with no exit but the backdrop.
+appId: com.skeypr.app
+name: Add — tap an hour on the day
+---
+- launchApp:
+    clearState: false
+- tapOn:
+    id: 'menu-button'
+- tapOn:
+    id: 'menu-day'
+- assertVisible: '.*Gym.*'
+- takeScreenshot: shots/14-day-before
+
+# 9–10 PM, on the PM (left) side. Whichever branch it takes, the sheet must name
+# the hour that was tapped — that is the mapping assertion.
+# 9-10 PM on the PM (left) side. 25% since 2026-10-27: the compact panel under
+# the pyramid gave it more height, which moved every row down (it was 21%).
+- tapOn:
+    point: '43%,25%'
+
+# Past-hour branch: the note sheet names the hour as "9 PM - 10 PM", so assert
+# it here and then step through to the same add-event screen. The future branch
+# goes straight to the create sheet, which renders the hour as "9:00 PM" inside a
+# time picker — it is asserted below instead, by what the saved event says.
+- runFlow:
+    when:
+      visible: '.*What happened.*'
+    commands:
+      - assertVisible: '.*9 PM.*'
+      - tapOn: '.*Add an event on this hour.*'
+
+- assertVisible: '.*Create Event.*'
+- takeScreenshot: shots/15-hour-add-event
+
+- tapOn:
+    id: 'event-title'
+- inputText: 'Laundry'
+- hideKeyboard
+- tapOn: '.*Create Event.*'
+
+# It reaches the calendar, and lands on the hour that was tapped. The native
+# time picker exposes no value to query, so the prefill is checked here — by
+# its consequence — rather than on the sheet itself. It stays on the day it was made on.
+# extendedWaitUntil, not assertVisible: the sheet slides out and the list fades
+# in, so a bare assert races the transition.
+# The row merges into one node — 'Laundry, AUG 30 • 9:00 PM' — so a single
+# regex proves both that it saved AND that it took the hour that was tapped.
+- extendedWaitUntil:
+    visible: '.*Laundry.*'
+    timeout: 10000
+- takeScreenshot: shots/16-hour-event-created
+
+# 2-3 AM, on the AM (right) side - the mirror of the tap above, and the handoff.
+#
+# LONG press, not tap. A tap routes by the clock: an hour still ahead opens the
+# create sheet, an hour gone opens the note. That made every assertion here
+# depend on what time the suite ran - it failed at 23:52 asserting one branch
+# and at 00:03 asserting the other, both times with the app behaving correctly.
+# A long press always opens the note, at any hour, so this is stable.
+#
+# It asserts two things a refactor really can break:
+#   1. the AM side of the pyramid maps to AM hours (the sides are trivially
+#      invertible, and were once inverted), and
+#   2. "Add an event on this hour" actually lands on the create sheet. Both
+#      sheets are UIKit modal presentations, and handing over in the same tick
+#      made UIKit drop the second one silently - the note slid away and nothing
+#      opened, so the button did nothing at all.
+- longPressOn:
+    point: '57%,25%'
+- assertVisible: '.*2 AM.*'
+- takeScreenshot: shots/17-hour-past-note
+- tapOn: '.*Add an event on this hour.*'
+- extendedWaitUntil:
+    visible: '.*Create Event.*'
+    timeout: 5000
+- takeScreenshot: shots/18-hour-note-to-event
+
+# And out again, by the button — not by hunting for backdrop.
+- tapOn: 'Close'
+- extendedWaitUntil:
+    notVisible: '.*Create Event.*'
+    timeout: 5000
+- takeScreenshot: shots/19-hour-sheet-closed

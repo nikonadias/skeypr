@@ -1,0 +1,102 @@
+# The Connect tab is the control panel over the person's assistants. The thing
+# a person must never have to guess is whether anything out there can see their
+# calendar, and what it may do — so the tab has words in every state, and this
+# flow checks that the right words are on screen in whichever state the build
+# is in.
+#
+# The simulator build has no Firebase config (.env is not in the repo), so the
+# expected state here is the "not available" line — the same branch 05 takes.
+# A configured build is signed out, which must say so rather than show an
+# empty list that could be read as "nothing connected, all clear". A signed-in
+# build with Skeypr AI on shows the full panel: the address to paste, the
+# approvals switches, this iPhone, and the optional palm.
+appId: com.skeypr.app
+name: Connected assistants — every state has words
+---
+- launchApp:
+    clearState: false
+# Connect is a corner of the heptagon menu.
+- tapOn:
+    id: 'menu-button'
+- tapOn:
+    id: 'menu-connect'
+- assertVisible: 'Connected assistants'
+
+# No account, by either route: the tab says which, and offers no dead button.
+- runFlow:
+    when:
+      visible: '.*not available in this build.*'
+    commands:
+      - takeScreenshot: shots/21-assistants-unavailable
+
+- runFlow:
+    when:
+      visible: '.*Sign in to connect an assistant.*'
+    commands:
+      - takeScreenshot: shots/21-assistants-signed-out
+
+# Skeypr AI off: sharing a week is the same promise as sending a phrase, so
+# the tab points at the one switch rather than pretending.
+- runFlow:
+    when:
+      visible: '.*Turn on Skeypr AI.*'
+    commands:
+      - takeScreenshot: shots/21-assistants-ai-off
+
+# A signed-in build with Skeypr AI on: the address is there to copy, the panel
+# that holds it opens and closes, and the person's own controls are on screen.
+#
+# The selector is the exact row text, with no wildcards. '.*Connect an
+# assistant.*' also matches the signed-out sentence "Sign in to connect an
+# assistant", which sent this branch into a state that has no address in it.
+- runFlow:
+    when:
+      visible: 'Connect an assistant'
+    commands:
+      - tapOn: 'Connect an assistant'
+      - assertVisible: 'Copy the address'
+      - assertVisible: '.*/mcp.*'
+      - takeScreenshot: shots/21-assistants-connect
+      - tapOn: 'Connect an assistant'
+      - assertNotVisible: 'Copy the address'
+      # The approvals the phone gives, the phones that give them, the palm on top.
+      - scrollUntilVisible:
+          element:
+            text: 'Your approvals'
+          direction: DOWN
+          timeout: 8000
+      - assertVisible: 'Ask me before a new assistant connects'
+      - assertVisible: 'Giving an assistant more than it had always asks.'
+      - scrollUntilVisible:
+          element:
+            text: 'Your iPhones'
+          direction: DOWN
+          timeout: 8000
+      - scrollUntilVisible:
+          element:
+            text: 'Your palm'
+          direction: DOWN
+          timeout: 8000
+      - assertVisible: '.*VeryAI.*'
+      - takeScreenshot: shots/22-assistants-controls
+
+# With one assistant connected (the seeded review account): its card has the
+# controls a person reaches for first, and a pause is a pause.
+- runFlow:
+    when:
+      visible: 'Pause'
+    commands:
+      - tapOn: 'Pause'
+      - assertVisible: 'Paused'
+      - assertVisible: 'Resume'
+      - takeScreenshot: shots/23-assistant-paused
+      - tapOn: 'Resume'
+      - assertNotVisible: 'Paused'
+      - assertVisible: 'Reading only'
+      - assertVisible: 'Daily limit'
+      - assertVisible: 'Quiet hours'
+      - takeScreenshot: shots/23-assistant-card
+
+# Whatever the state, the promise at the bottom of the tab is not negotiable:
+# an assistant can suggest, and only the person confirms.
+- assertVisible: 'Connected assistants'

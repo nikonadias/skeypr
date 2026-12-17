@@ -1,0 +1,48 @@
+# Add (the sheet from the week wheel): type a plain sentence, let the deterministic parser turn it into
+# a structured item, save it, and confirm it reaches the calendar.
+#
+# This is the path the on-device model used to assist. After that model was
+# removed the heuristic in ai/captureText carries the whole job, so this flow is
+# what proves the Add tab still works at all.
+appId: com.skeypr.app
+name: Add — capture and save
+---
+- launchApp:
+    clearState: false
+# Add: open the heptagon menu at the bottom, Add is the corner straight up.
+- tapOn:
+    id: 'menu-button'
+- tapOn:
+    id: 'menu-add'
+- assertVisible: '.*Talk to your Skeypr.*'
+- takeScreenshot: shots/10-add-empty
+
+- tapOn:
+    id: 'add-composer'
+# "today", not a weekday name. The list view shows ONE week (Sunday→Saturday),
+# and a weekday name can only resolve forward — so "friday" run on a Saturday
+# lands in NEXT week and the final assertion below fails for a correct app. This
+# flow used to be unrunnable one day in seven for that reason. An event keeps the
+# hour it was given even if it has passed, so "today at 4pm" is always in view.
+- inputText: 'Coffee with Marcus today at 4pm'
+- hideKeyboard
+- tapOn:
+    id: 'add-send'
+
+# The parser answers with an editable preview card rather than saving blind.
+- assertVisible: '.*Coffee with Marcus.*'
+- takeScreenshot: shots/11-add-detected
+
+- tapOn: 'Save'
+- assertVisible: '.*Saved.*'
+- takeScreenshot: shots/12-add-saved
+
+# And it is really on the calendar, not just in the chat transcript.
+- tapOn: 'Close'
+# The day it was saved to, on the pyramid.
+- tapOn:
+    id: 'menu-button'
+- tapOn:
+    id: 'menu-day'
+- assertVisible: '.*Coffee with Marcus.*'
+- takeScreenshot: shots/13-add-on-calendar

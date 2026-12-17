@@ -1,0 +1,282 @@
+{
+  "note": "Phrase table for scripts/capture-audit.mjs. `expect` is matched against the first item of the expected type. Relative keys: untilMinutesFromNow, untilClock (local HH:mm), weekday (0=Sun), dateOffsetDays. `fires` is the whole-series count implied by until and the cadence. `count` is how many items of the expected type; `names` is their names in order. `cloudExpect` is checked against the cloud answer only (what the parser cannot deliver by itself).",
+  "phrases": [
+    {
+      "text": "set an alarm every 5 minutes for the next hour",
+      "expect": {
+        "type": "reminder",
+        "title": "Alarm",
+        "tone": "alarm",
+        "recurrence": "custom",
+        "customInterval": 5,
+        "customUnit": "minutes",
+        "untilMinutesFromNow": 60
+      },
+      "fires": 12
+    },
+    {
+      "text": "remind me every 10 minutes until 3pm",
+      "expect": {
+        "type": "reminder",
+        "title": "Reminder",
+        "recurrence": "custom",
+        "customInterval": 10,
+        "customUnit": "minutes",
+        "untilClock": "15:00"
+      }
+    },
+    {
+      "text": "every 30 min for the rest of the day",
+      "expect": {
+        "type": "reminder",
+        "recurrence": "custom",
+        "customInterval": 30,
+        "customUnit": "minutes",
+        "untilClock": "23:59"
+      }
+    },
+    {
+      "text": "alarm at 7am every weekday",
+      "expect": {
+        "type": "reminder",
+        "title": "Alarm",
+        "tone": "alarm",
+        "recurrence": "weekly",
+        "weekdays": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "time": "07:00"
+      }
+    },
+    {
+      "text": "every 2 hours from 9 to 5",
+      "expect": {
+        "type": "reminder",
+        "recurrence": "custom",
+        "customInterval": 2,
+        "customUnit": "hours",
+        "time": "09:00",
+        "untilClock": "17:00"
+      }
+    },
+    {
+      "text": "wake me up every 15 minutes for 2 hours",
+      "expect": {
+        "type": "reminder",
+        "title": "Alarm",
+        "tone": "alarm",
+        "customInterval": 15,
+        "customUnit": "minutes",
+        "untilMinutesFromNow": 120
+      },
+      "fires": 8
+    },
+    {
+      "text": "remind me to drink water every hour until 6pm",
+      "expect": {
+        "type": "reminder",
+        "title": "drink water",
+        "customInterval": 1,
+        "customUnit": "hours",
+        "untilClock": "18:00"
+      }
+    },
+    {
+      "text": "buy groceries",
+      "expect": {
+        "type": "task",
+        "title": "buy groceries"
+      }
+    },
+    {
+      "text": "study for calc exam",
+      "expect": {
+        "type": "task",
+        "title": "study for calc exam"
+      }
+    },
+    {
+      "text": "dentist tuesday 3pm",
+      "expect": {
+        "type": "event",
+        "title": "dentist",
+        "startTime": 15,
+        "weekday": 2
+      }
+    },
+    {
+      "text": "lunch with sam tomorrow noon",
+      "expect": {
+        "type": "event",
+        "title": "lunch with sam",
+        "startTime": 12,
+        "dateOffsetDays": 1
+      }
+    },
+    {
+      "text": "call mom sunday",
+      "expect": {
+        "type": "reminder",
+        "title": "call mom",
+        "weekday": 0,
+        "time": "09:00"
+      }
+    },
+    {
+      "text": "gym mon wed fri 6am",
+      "expect": {
+        "type": "event",
+        "title": "gym",
+        "startTime": 6,
+        "weekdays": [
+          1,
+          3,
+          5
+        ]
+      }
+    },
+    {
+      "text": "pon una alarma cada 5 minutos durante la próxima hora",
+      "expect": {
+        "type": "reminder",
+        "title": "Alarma",
+        "tone": "alarm",
+        "customInterval": 5,
+        "customUnit": "minutes",
+        "untilMinutesFromNow": 60
+      }
+    },
+    {
+      "text": "recuérdame cada 10 minutos hasta las 3 de la tarde",
+      "expect": {
+        "type": "reminder",
+        "title": "Recordatorio",
+        "customInterval": 10,
+        "customUnit": "minutes",
+        "untilClock": "15:00"
+      }
+    },
+    {
+      "text": "John Smith\nMaria Lopez\nDavid Chen\nAdd these to my contacts",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ]
+      }
+    },
+    {
+      "text": "Add these to my contacts:\nJohn Smith\nMaria Lopez\nDavid Chen",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ]
+      }
+    },
+    {
+      "text": "John Smith, Maria Lopez and David Chen add these to my contacts",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ]
+      }
+    },
+    {
+      "text": "add John Smith, Maria Lopez and David Chen to my contacts",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ]
+      }
+    },
+    {
+      "text": "john smith\nmaria lopez\ndavid chen\nsave them as leads",
+      "expect": {
+        "type": "contact",
+        "count": 3
+      }
+    },
+    {
+      "text": "1. John Smith\n2. Maria Lopez\n3. David Chen\nput them in my Miami realtors list",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ],
+        "list": "Miami realtors"
+      }
+    },
+    {
+      "text": "Maria Lopez - Stripe\nJohn Smith - Acme\nDavid Chen - Plaid\nadd to my prospects",
+      "expect": {
+        "type": "contact",
+        "count": 3,
+        "company": "Stripe"
+      }
+    },
+    {
+      "text": "Sarah Connor\nKyle Reese\nMiles Dyson\nJohn Doe\nJane Roe\nthese are the people from the mixer, save them to my contacts",
+      "expect": {
+        "type": "contact",
+        "count": 5
+      }
+    },
+    {
+      "text": "Agrega estos a mis contactos:\nJuan Pérez\nMaría García\nLuis Hernández",
+      "expect": {
+        "type": "contact",
+        "count": 3
+      }
+    },
+    {
+      "text": "John Smith\nMaria Lopez\nDavid Chen",
+      "cloudExpect": {
+        "type": "contact",
+        "count": 3,
+        "names": [
+          "John Smith",
+          "Maria Lopez",
+          "David Chen"
+        ]
+      }
+    },
+    {
+      "text": "John Smith\nMaria Lopez\nDavid Chen\nremind me to call each of them tomorrow at 10",
+      "cloudExpect": {
+        "type": "reminder",
+        "count": 3,
+        "time": "10:00",
+        "dateOffsetDays": 1
+      }
+    },
+    {
+      "text": "John Smith\nMaria Lopez\nset up a coffee with each of them next week",
+      "cloudExpect": {
+        "type": "event",
+        "count": 2
+      }
+    }
+  ]
+}
