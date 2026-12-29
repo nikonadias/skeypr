@@ -22,6 +22,7 @@ Read first: `docs/PRODUCT.md` for what to build, `docs/DESIGN.md` for how it loo
 - One change per branch, small, by pull request. Never push to `main` and never force a push.
 - Prove a change with the `verify` skill (`.claude/skills/verify/SKILL.md`) and report what was run and what was not.
 - Add a test when behavior changes. `app/docs/testing.md` explains the three layers.
+- Three more skills help with the work itself: `tdd` for a test first change, `diagnosing-bugs` for a hard bug, and `grill-with-docs` when a person wants a plan questioned before it is built. They are copies from another project. `.claude/skills/THIRD-PARTY-SKILLS.md` says where they come from and how they fit here.
 - Never commit a key, a token, a real person's data or an internal note. Server keys are Worker secrets. App settings go in `app/.env`, which stays out of git.
 - Do not run `relay/deploy.sh` without `--dry-run`, `app/scripts/release.sh` or anything else that ships. A person does that.
 - `app/PRIVACY.md` is historical. `app/docs/PRIVACY-POLICY.md` says what is true now.
