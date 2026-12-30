@@ -17,7 +17,7 @@ cd "$ROOT"
 KEY="$HOME/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8"
 AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
 ASC=~/dev/ios-release/_tools/asc-api.rb
-PHONE=295A03C0-F0CD-5A65-A373-1B2C688F9C9B
+PHONE="${SKEYPR_PHONE_ID:-}"  # your own device id, from: xcrun devicectl list devices
 B=~/Documents/SKeypr/build
 LOG="$B/release-$BUILD.log"; OUT="$B/release-$BUILD.out"; AR="$B/Skeypr-$BUILD.xcarchive"; EX="$B/export-$BUILD"
 rm -f "$OUT"

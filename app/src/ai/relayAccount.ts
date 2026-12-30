@@ -1,3 +1,5 @@
+import { PLUS_POLICY } from '@/lib/plusPolicy';
+
 import { RELAY_URL } from './cloudCapture';
 
 /**
@@ -29,6 +31,8 @@ export interface MeSnapshot {
   appAccountToken: string;
   usage: Allowance;
   caps: { free: number; plus: number };
+  /** The free goal taste: goals planned free so far, and how many the relay allows. Absent in a snapshot cached by an older build. */
+  goals?: { used: number; limit: number };
   /** When this was fetched, ms — the UI says "as of" when it is stale. */
   fetchedAt: number;
 }
@@ -89,6 +93,10 @@ export async function fetchMe(
     appAccountToken: body.appAccountToken,
     usage,
     caps: { free: asNumber(caps.free, 200), plus: asNumber(caps.plus, 300) },
+    goals: {
+      used: asNumber((body.goals as Record<string, unknown> | undefined)?.used, 0),
+      limit: asNumber((body.goals as Record<string, unknown> | undefined)?.limit, PLUS_POLICY.freePlannedGoals),
+    },
     fetchedAt: options.now ?? Date.now(),
   };
 }
@@ -133,6 +141,26 @@ export async function verifyPurchase(
     tier: body.tier === 'plus' ? 'plus' : 'free',
     until,
   };
+}
+
+/**
+ * May the agent plan this goal? Asks the relay, which keeps the free goal
+ * count per account (so a reinstall cannot reset it). Only a 402 is a no:
+ * anything else, a relay without the route included, lets the plan through,
+ * because the relay is the one that enforces it and a broken check must not
+ * lock a paying person out.
+ */
+export async function claimGoalPlan(token: string, goalId: string, fetchImpl: typeof fetch = fetch): Promise<'ok' | 'plus_required'> {
+  try {
+    const response = await fetchImpl(`${RELAY_URL}/me/goals/claim`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ goalId }),
+    });
+    return response.status === 402 ? 'plus_required' : 'ok';
+  } catch {
+    return 'ok';
+  }
 }
 
 /** Part of account deletion: everything the relay holds for this account. */

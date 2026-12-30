@@ -73,12 +73,15 @@ APPLE_BUNDLE_ID = "com.skeypr.app"
 # Cost caps (see src/metering.ts). Counts are captures per account per UTC
 # day; money is micro-USD (1_000_000 = $1). Change here and redeploy — the
 # app never holds these numbers, it is told its allowance on every reply.
-# Skeypr is free for now: no visible daily limit. 200 is a ceiling nobody
-# should meet; PLUS_DAILY_MICROUSD (now every account) is the real guard.
-FREE_DAILY_CAPTURES = "200"
-# Everything free for now: every account counts as Plus (connected assistants,
-# the Plus allowance). "false" brings the tiers back as they were.
-EVERYONE_PLUS = "true"
+# Since Skeypr 1.3: Skeypr AI is Skeypr Plus, from 4.99 a month, or
+# the person brings their own keys (those calls never reach this relay). An
+# account with neither gets a small daily taste of Skeypr AI.
+FREE_DAILY_CAPTURES = "10"
+# "true" makes every account Plus again (everything free).
+EVERYONE_PLUS = "false"
+# The free goal taste: goals a free account may have the agent plan
+# before Skeypr Plus. Only counts once EVERYONE_PLUS is "false".
+FREE_PLANNED_GOALS = "1"
 PLUS_DAILY_CAPTURES = "300"
 PLUS_DAILY_MICROUSD = "2000000"
 RATE_PER_MINUTE = "10"

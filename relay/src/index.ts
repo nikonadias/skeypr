@@ -18,6 +18,7 @@
  *   GET  /me                    account: tier + today's allowance
  *   DELETE /me                  account: purge everything the relay holds
  *   POST /me/plus-application   account: ask for Skeypr Plus (granted by hand while Skeypr is free)
+ *   POST /me/goals/claim        account: may the agent plan this goal? (the free goal taste, src/goals.ts)
  *   POST /beta/apply            public:  the beta tester questionnaire from skeypr.com/beta (CORS, 20 an hour per address)
  *   GET  /admin/beta-applications  owner: the beta applications, waiting first
  *   POST /admin/beta-decide     owner:   approve or decline one by email
@@ -117,6 +118,7 @@ import { ELEVEN_SESSION_MICROUSD, elevenConversationCost, mintElevenTicket } fro
 import { landingHtml } from './landing';
 import { SessionDO } from './session';
 import { appAccountTokenFor } from './uuid';
+import { GOAL_ID_RE } from './goals';
 
 export { ConnectDO, MeterDO, SessionDO };
 
@@ -168,6 +170,8 @@ export interface Env {
   PLUS_DAILY_CAPTURES?: string;
   /** "true" while Skeypr is free: every account counts as Plus (src/metering.ts). */
   EVERYONE_PLUS?: string;
+  /** Goals a free account may have the agent plan before Plus (src/goals.ts). */
+  FREE_PLANNED_GOALS?: string;
   PLUS_DAILY_MICROUSD?: string;
   GLOBAL_DAILY_MICROUSD?: string;
   RATE_PER_MINUTE?: string;
@@ -670,7 +674,25 @@ async function handleMe(request: Request, env: Env, nowMs: number): Promise<Resp
     appAccountToken: await appAccountTokenFor(who.uid),
     usage: status.allowance,
     caps: { free: caps.freeDailyCaptures, plus: caps.plusDailyCaptures },
+    goals: status.goals,
   });
+}
+
+/**
+ * The free goal taste: before the agent saves a plan under a goal, the app
+ * asks here. 200 means go ahead (Plus, a goal already claimed, or the taste
+ * spent on this one now); 402 plus_required means the paywall. The count is
+ * per account on the relay, so a reinstall cannot reset it.
+ */
+async function handleGoalClaim(request: Request, env: Env, nowMs: number): Promise<Response> {
+  const who = await authenticateAccount(request, env, nowMs);
+  if (!who) return json({ error: 'unauthorized' }, 401);
+  const body = (await readJson<{ goalId?: unknown }>(request)) ?? {};
+  const goalId = typeof body.goalId === 'string' ? body.goalId : '';
+  if (!GOAL_ID_RE.test(goalId)) return json({ error: 'bad_request', detail: 'goalId' }, 400);
+  const reply = await meter.claimGoal(meterNs(env), meterNameFor(who.uid), goalId);
+  if (reply.ok) return json({ ok: true, tier: reply.tier, goals: reply.goals });
+  return json({ error: 'plus_required', tier: reply.tier, goals: reply.goals }, 402);
 }
 
 /**
@@ -1958,6 +1980,7 @@ export default {
     if (path === '/me' && request.method === 'GET') return handleMe(request, env, nowMs);
     if (path === '/me' && request.method === 'DELETE') return handleMeDelete(request, env, nowMs);
     if (path === '/me/plus-application' && request.method === 'POST') return handlePlusApply(request, env, nowMs);
+    if (path === '/me/goals/claim' && request.method === 'POST') return handleGoalClaim(request, env, nowMs);
     if (path === '/beta/apply' && (request.method === 'POST' || request.method === 'OPTIONS')) return handleBetaApply(request, env, nowMs);
     if (path === '/me/snapshot' && request.method === 'PUT') return handleSnapshotPut(request, env, nowMs);
     if (path === '/me/connect' && request.method === 'GET') return handleConnectState(request, env, nowMs);

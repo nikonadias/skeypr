@@ -10,6 +10,7 @@ import { DangerLink, GhostButton } from '@/components/ui/Buttons';
 import { SheetHeader } from '@/components/ui/SheetHeader';
 import { authErrorKey } from '@/lib/authErrors';
 import { AuthError, useAuth } from '@/state/AuthContext';
+import { useEntitlement } from '@/state/EntitlementContext';
 import { useLanguage } from '@/state/LanguageContext';
 import { formatSyncStatus, useSyncStatus } from '@/state/SyncContext';
 import { Fonts, Palette, Radius, Type } from '@/theme/skeypr';
@@ -26,6 +27,7 @@ export default function AccountScreen() {
   const { t } = useLanguage();
   const auth = useAuth();
   const sync = useSyncStatus();
+  const { me } = useEntitlement();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -129,6 +131,15 @@ export default function AccountScreen() {
                 {user.provider === 'apple' ? t('account.providerApple') : user.provider === 'google' ? t('account.providerGoogle') : t('account.providerPassword')}
               </Text>
             </View>
+
+            <Pressable style={styles.card} onPress={() => router.push('/plus')} accessibilityRole="button" testID="account-plus">
+              <Text style={styles.cardLabel}>{me?.tier === 'plus' ? t('account.tierPlus') : t('plus.title')}</Text>
+              <Text style={styles.cardSub}>
+                {me && me.tier !== 'plus' && me.goals
+                  ? t('account.freeGoals').replace('{used}', String(me.goals.used)).replace('{limit}', String(me.goals.limit))
+                  : t('account.plusRow')}
+              </Text>
+            </Pressable>
 
             <View style={styles.card}>
               <Text style={styles.cardLabel}>{formatSyncStatus(sync, t)}</Text>

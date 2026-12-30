@@ -27,6 +27,10 @@ describe('toCalendarDraft', () => {
 });
 
 describe('mirrorGoogleCalendars', () => {
+  // The mirror window is relative to today; hold the clock on the fixtures' week.
+  beforeAll(() => jest.useFakeTimers({ now: new Date(2026, 10, 3, 12, 0), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] }));
+  afterAll(() => jest.useRealTimers());
+
   it('adds new, moves changed and drops what left Google', async () => {
     const at = new Date(2026, 10, 3, 10, 0).toISOString();
     const fetchImpl = jest.fn(async (url: string) =>

@@ -1,4 +1,7 @@
+import { router, type Href } from 'expo-router';
 import { useCallback, useRef } from 'react';
+import { isPlusFeature } from '@/lib/plusPolicy';
+import { useAuth } from '@/state/AuthContext';
 import { logAgentEvent } from '@/lib/agentLog';
 
 import { isAppleHealthEvent } from '@/services/sync/specs';
@@ -17,6 +20,8 @@ import type { CaptureIntent } from './captureText';
 import { needDuration, seriesDates } from './eventSeries';
 import { GOAL_TOOLS, describeScheduleStep, followBlock, runGoalTool, type GoalControls } from './goalTools';
 import type { PlaceholderTable } from './privacy';
+import { getByoKey } from './byoKey';
+import { claimGoalPlan } from './relayAccount';
 import { useCaptureSaver } from './useCapture';
 
 /**
@@ -105,6 +110,7 @@ export function useAgentExecutor(): {
   const ramble = useRamble();
   const { sessions } = useSessions();
   const { saveCapture, undoCapture, applyChange, undoChange } = useCaptureSaver();
+  const { getIdToken } = useAuth();
   // The transcript across sends, kept here so the sheet never writes a ref it did not make.
   const history = useRef<AgentMessage[]>([]);
   const placeholders = useRef<PlaceholderTable>(new Map());
@@ -147,8 +153,20 @@ export function useAgentExecutor(): {
         const saved = await saveCapture({ kind: 'event', title, date, startTime, duration });
         return { id: saved.objectId ?? null, ...(saved.undoable ? { undo: () => undoCapture(saved) } : {}) };
       },
+      // Skeypr Plus: the relay counts the free goal per account.
+      ...(isPlusFeature('goalPlanning')
+        ? {
+            claimPlan: async (goalId: string) => {
+              // On the person's own Anthropic key the plan costs us nothing: no gate.
+              if (await getByoKey()) return 'ok';
+              const token = await getIdToken();
+              return token ? claimGoalPlan(token, goalId) : 'ok';
+            },
+            needPlus: () => router.push('/plus?reason=goal' as Href),
+          }
+        : {}),
     }),
-    [ramble, calendar, sessions, saveCapture, undoCapture],
+    [ramble, calendar, sessions, saveCapture, undoCapture, getIdToken],
   );
 
   const execute = useCallback<ToolExecutor>(

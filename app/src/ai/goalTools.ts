@@ -45,7 +45,18 @@ export interface GoalControls {
     undo?: () => Promise<void>;
   }>;
   now?: () => Date;
+  /**
+   * Skeypr Plus gate (src/lib/plusPolicy.ts): asked before a plan is saved.
+   * 'plus_required' stops the save and opens the paywall. Absent means no gate.
+   */
+  claimPlan?: (goalId: string) => Promise<'ok' | 'plus_required'>;
+  /** Show the Plus options; called when claimPlan says no. */
+  needPlus?: () => void;
 }
+
+/** What the model reads when a goal needs Plus. The phone has already opened the options. */
+export const PLUS_REQUIRED_TO_MODEL =
+  'plus_required: this account has used its free goal plan, so planning this goal needs Skeypr Plus. Nothing was saved. The Skeypr Plus options are open on the phone now.';
 
 export const GOAL_TOOLS = new Set(['list_goals', 'add_goal', 'plan_goal', 'schedule_step', 'edit_step', 'complete_step', 'review_goal']);
 
@@ -121,7 +132,7 @@ function addGoal(ctl: GoalControls, input: Record<string, unknown>): ToolOutcome
   };
 }
 
-function planGoal(ctl: GoalControls, input: Record<string, unknown>): ToolOutcome {
+async function planGoal(ctl: GoalControls, input: Record<string, unknown>): Promise<ToolOutcome> {
   const goal = findGoal(ctl, input);
   if (!goal) return fail('no goal with that goal_id; call list_goals for the ids');
   if (!Array.isArray(input.steps) || input.steps.length === 0) throw new Error('steps must be a non empty array of { title, due, size_minutes }, every step in this one call');
@@ -134,6 +145,10 @@ function planGoal(ctl: GoalControls, input: Record<string, unknown>): ToolOutcom
     const size = num(s.size_minutes);
     return { title, ...(due ? { due } : {}), ...(size !== undefined ? { sizeMinutes: size } : {}) };
   });
+  if (ctl.claimPlan && (await ctl.claimPlan(goal.id)) === 'plus_required') {
+    ctl.needPlus?.();
+    return fail(PLUS_REQUIRED_TO_MODEL);
+  }
   const made = ctl.addSteps(goal.id, wanted);
   return {
     result: { ok: true, goal_id: goal.id, steps: made.map(stepView) },

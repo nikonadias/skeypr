@@ -5,6 +5,7 @@
  */
 import type { BetaApplication, BetaValidation } from './beta';
 import type { PlusApplication } from './applications';
+import type { GoalClaimReply, GoalStanding } from './goals';
 import type { Allowance, OpenVoice, Tier } from './metering';
 
 export interface MeterNamespace {
@@ -42,6 +43,7 @@ export interface StatusReply {
   allowance: Allowance;
   month: { count: number; microUsd: number };
   total: { count: number; microUsd: number };
+  goals: GoalStanding;
 }
 
 export const meter = {
@@ -59,6 +61,7 @@ export const meter = {
     until: number | null,
     ids: { productId?: string; originalTransactionId?: string } = {},
   ) => call<{ ok: true; tier: Tier; tierUntil: number | null }>(ns, name, '/tier', { tier, until, ...ids }),
+  claimGoal: (ns: MeterNamespace, name: string, goalId: string) => call<GoalClaimReply>(ns, name, '/goals/claim', { goalId }),
   purge: (ns: MeterNamespace, name: string) => call<{ ok: true }>(ns, name, '/purge', {}),
   voiceOpen: (ns: MeterNamespace, name: string, id: string, charged: number, conversationId?: string) =>
     call<{ ok: true }>(ns, name, '/voice/open', { id, charged, ...(conversationId ? { conversationId } : {}) }),

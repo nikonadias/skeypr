@@ -32,6 +32,7 @@ import {
   type MeterState,
   type Tier,
 } from './metering';
+import { claimGoal, goalStanding } from './goals';
 import {
   apply as applyFor,
   cleanNote,
@@ -60,6 +61,7 @@ export interface MeterEnv {
   GLOBAL_DAILY_MICROUSD?: string;
   RATE_PER_MINUTE?: string;
   EVERYONE_PLUS?: string;
+  FREE_PLANNED_GOALS?: string;
 }
 
 export class MeterDO implements DurableObject {
@@ -162,7 +164,15 @@ export class MeterDO implements DurableObject {
           allowance: allowance(s, this.caps, nowMs),
           month: { count: s.monthCount, microUsd: s.monthMicroUsd },
           total: { count: s.totalCount, microUsd: s.totalMicroUsd },
+          goals: goalStanding(s, this.caps.freePlannedGoals),
         });
+      }
+      case '/goals/claim': {
+        const s = roll(this.current(nowMs), nowMs);
+        const tier = allowance(s, this.caps, nowMs).tier;
+        const out = claimGoal(s, String(body.goalId ?? ''), tier, this.caps.freePlannedGoals);
+        if (out.state !== s) await this.write(out.state);
+        return json(out.reply);
       }
       case '/tier': {
         const tier: Tier = body.tier === 'plus' ? 'plus' : 'free';

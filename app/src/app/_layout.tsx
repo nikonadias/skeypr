@@ -33,6 +33,7 @@ import { NotesShareBridge } from '@/state/NotesShareBridge';
 import { PushRouter } from '@/state/PushRouter';
 import { OutreachProvider } from '@/state/OutreachContext';
 import { ProfileProvider } from '@/state/ProfileContext';
+import { PurchasesProvider } from '@/state/PurchasesContext';
 import { RambleProvider } from '@/state/RambleContext';
 import { RemindersProvider } from '@/state/RemindersContext';
 import { SessionsProvider } from '@/state/SessionsContext';
@@ -99,9 +100,11 @@ export default function RootLayout() {
         (Stage 8) and the AI policy can read who is signed in. */}
     <AuthProvider>
     <EntitlementProvider>
-    {/* No StoreKit while Skeypr is free: every account counts as Plus on the
-        relay (EVERYONE_PLUS). PurchasesProvider stays in src/state for when
-        Plus is sold; mount it here again then, with a paywall screen. */}
+    {/* StoreKit for the app's lifetime: a purchase from anywhere (the paywall,
+        a renewal, Ask to Buy approved later) reaches the relay and the
+        entitlement above is re-read. While the relay's EVERYONE_PLUS is on,
+        every account is Plus and nothing is gated. */}
+    <PurchasesProvider>
     {/* Binds the sync engine to the signed-in account. The stores below
         attach themselves to the engine once hydrated. */}
     <SyncProvider>
@@ -169,6 +172,7 @@ export default function RootLayout() {
           <Stack.Screen name="add" options={{ presentation: 'modal' }} />
           <Stack.Screen name="voice" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
           <Stack.Screen name="account" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="plus" options={{ presentation: 'modal' }} />
           <Stack.Screen name="approve/[id]" options={{ presentation: 'modal' }} />
           {/* Utilities, each level of Settings under it, and Connect open as sheets
               like everything else, one on top of the other. They were tabs,
@@ -203,6 +207,7 @@ export default function RootLayout() {
       </CalendarProvider>
     </ProfileProvider>
     </SyncProvider>
+    </PurchasesProvider>
     </EntitlementProvider>
     </AuthProvider>
     </LockProvider>

@@ -36,6 +36,8 @@ export interface MeterCaps {
    * they were (EVERYONE_PLUS = "false").
    */
   everyonePlus: boolean;
+  /** Goals a free account may have the agent plan before Plus (src/goals.ts). 0 means none. */
+  freePlannedGoals: number;
 }
 
 export const DEFAULT_CAPS: MeterCaps = {
@@ -45,11 +47,18 @@ export const DEFAULT_CAPS: MeterCaps = {
   ratePerMinute: 10,
   globalDailyMicroUsd: 20_000_000, // $20
   everyonePlus: false,
+  freePlannedGoals: 1,
 };
 
 function positiveInt(raw: string | undefined, fallback: number): number {
   const n = Number(raw);
   return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+function nonNegativeInt(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === '') return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : fallback;
 }
 
 /** Caps from Worker vars, each falling back to the default when unset or junk. */
@@ -61,6 +70,7 @@ export function capsFromEnv(env: Record<string, string | undefined>): MeterCaps 
     ratePerMinute: positiveInt(env.RATE_PER_MINUTE, DEFAULT_CAPS.ratePerMinute),
     globalDailyMicroUsd: positiveInt(env.GLOBAL_DAILY_MICROUSD, DEFAULT_CAPS.globalDailyMicroUsd),
     everyonePlus: env.EVERYONE_PLUS === 'true',
+    freePlannedGoals: nonNegativeInt(env.FREE_PLANNED_GOALS, DEFAULT_CAPS.freePlannedGoals),
   };
 }
 
@@ -94,6 +104,8 @@ export interface MeterState {
   purgedAt?: number;
   /** Voice sessions charged up front and waiting for their real cost (closeVoice). */
   voice?: OpenVoice[];
+  /** Goal ids planned on the free taste (src/goals.ts). Never reset by a reinstall: it lives here, per account. */
+  freeGoals?: string[];
 }
 
 /**
