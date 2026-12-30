@@ -16,8 +16,6 @@ Every AI feature in the app can run on your own keys. Open Settings, Privacy, "U
 | Key | What it runs |
 |---|---|
 | Anthropic | Capture, event notes, translation, contact scan, the assistant |
-| Google Gemini | Skeypr Voice, the live conversation |
-| ElevenLabs key and agent id | The second voice engine. Create the agent with `relay/scripts/eleven-agent.mjs` |
 
 With a key saved, the app calls that service straight from the phone. The key stays in the iPhone keychain, on that device only, and is never sent to Skeypr. Without keys, the app uses the hosted Skeypr AI.
 
